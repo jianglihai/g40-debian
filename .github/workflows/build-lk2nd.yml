@@ -20,7 +20,7 @@ jobs:
 
       - name: Generate ili9881p panel driver
         run: |
-          sudo apt-get install -y python3-libfdt
+          pip3 install --only-binary=:all: pylibfdt || { sudo apt-get install -yqq swig libfdt-dev python3-dev && pip3 install pylibfdt; }
           cd panelgen
           python3 lmdpdg.py ../port/g40_panel.dtb
           cp ili9881p_720p_cmd/lk_panel_ili9881p_720p_cmd.h ../lk2nd/lk2nd/display/panel/generated/
