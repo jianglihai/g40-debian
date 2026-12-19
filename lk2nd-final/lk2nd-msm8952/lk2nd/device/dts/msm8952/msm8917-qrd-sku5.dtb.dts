@@ -1,0 +1,126 @@
+# 1 "lk2nd/device/dts/msm8952/msm8917-qrd-sku5.dts"
+# 1 "<built-in>"
+# 1 "<command-line>"
+# 1 "lk2nd/device/dts/msm8952/msm8917-qrd-sku5.dts"
+
+/dts-v1/;
+# 1 "lk2nd/device/dts/skeleton64.dtsi" 1
+
+
+/dts-v1/;
+
+/ {
+ #address-cells = <2>;
+ #size-cells = <2>;
+
+ chosen { };
+
+ memory@80000000 {
+  device_type = "memory";
+  reg = <0 0x80000000 0 0>;
+ };
+};
+# 4 "lk2nd/device/dts/msm8952/msm8917-qrd-sku5.dts" 2
+# 1 "lk2nd/device/dts/lk2nd.dtsi" 1
+
+# 1 "lk2nd/device/dts/include/dt-bindings/arm/qcom,ids.h" 1
+# 3 "lk2nd/device/dts/lk2nd.dtsi" 2
+# 1 "lk2nd/device/dts/include/dt-bindings/lk2nd/gpio.h" 1
+# 4 "lk2nd/device/dts/lk2nd.dtsi" 2
+# 1 "lk2nd/device/dts/include/dt-bindings/lk2nd/key-codes.h" 1
+../../../../include/dev/key-codes.h
+# 5 "lk2nd/device/dts/lk2nd.dtsi" 2
+# 1 "lk2nd/device/dts/include/dt-bindings/lk2nd/sdhc.h" 1
+# 6 "lk2nd/device/dts/lk2nd.dtsi" 2
+
+/ {
+
+
+
+
+
+
+ model = "msm8917-qrd-sku5";
+
+ lk2nd: lk2nd { };
+
+ lk2nd-hw {
+  /omit-if-no-ref/ tlmm: gpio-tlmm {
+   compatible = "lk2nd,gpio";
+
+   gpio-controller;
+   #gpio-cells = <2>;
+
+   phandle = <(0x47494f00 | ((1) & 0xff))>;
+  };
+
+  /omit-if-no-ref/ pmic: gpio-pmic {
+   compatible = "lk2nd,gpio";
+
+   gpio-controller;
+   #gpio-cells = <2>;
+
+   phandle = <(0x47494f00 | ((2) & 0xff))>;
+  };
+
+  /omit-if-no-ref/ pmic_pon: gpio-pmic-pon {
+   compatible = "lk2nd,gpio";
+
+   gpio-controller;
+   #gpio-cells = <2>;
+
+   phandle = <(0x47494f00 | ((3) & 0xff))>;
+  };
+
+  /omit-if-no-ref/ sdhc2: sdhc-2 {
+   compatible = "lk2nd,sdhci-msm";
+
+   phandle = <(0x53444300 | ((2) & 0xf))>;
+  };
+
+  /omit-if-no-ref/ sdhc3: sdhc-3 {
+   compatible = "lk2nd,sdhci-msm";
+
+   phandle = <(0x53444300 | ((3) & 0xf))>;
+  };
+ };
+};
+# 5 "lk2nd/device/dts/msm8952/msm8917-qrd-sku5.dts" 2
+# 1 "lk2nd/device/dts/include/dt-bindings/lk2nd/regulator.h" 1
+# 6 "lk2nd/device/dts/msm8952/msm8917-qrd-sku5.dts" 2
+
+/ {
+ qcom,msm-id = <303 0>;
+ qcom,board-id = <(((1 & 0xff) << 16) | ((0 & 0xff) << 8) | 11) 0>;
+};
+
+&lk2nd {
+ lenovo-tbx304x {
+  model = "Lenovo Tab 4 10 (TB-X304X)";
+  compatible = "lenovo,tbx304x";
+
+  lk2nd,dtb-files = "msm8917-lenovo-tbx304x";
+  lk2nd,match-panel;
+
+  panel {
+   compatible = "lenovo,tbx304x-panel", "lk2nd,panel";
+
+   qcom,mdss_dsi_nt35521s_wxga_video {
+    compatible = "lenovo,tbx304x-nt35521s";
+   };
+
+   qcom,mdss_dsi_nt35521s_boe_wxga_video {
+    compatible = "lenovo,tbx304x-nt35521s-boe";
+   };
+
+   qcom,mdss_dsi_jd9364_boe_video {
+    compatible = "lenovo,tbx304x-jd9364-boe";
+   };
+  };
+
+  sdcard-regulator {
+   compatible = "regulator-ldo";
+   id = <(1 << (11))>;
+  };
+ };
+};

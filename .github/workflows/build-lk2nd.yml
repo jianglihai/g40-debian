@@ -16,7 +16,7 @@ jobs:
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-arm-none-eabi python3
+          sudo apt-get install -y gcc-arm-none-eabi python3 device-tree-compiler
 
       - name: Debug symlinks
         run: |
