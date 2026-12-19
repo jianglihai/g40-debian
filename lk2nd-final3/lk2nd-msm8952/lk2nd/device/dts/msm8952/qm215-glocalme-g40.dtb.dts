@@ -1,0 +1,141 @@
+# 1 "lk2nd/device/dts/msm8952/qm215-glocalme-g40.dts"
+# 1 "<built-in>"
+# 1 "<command-line>"
+# 1 "lk2nd/device/dts/msm8952/qm215-glocalme-g40.dts"
+# 17 "lk2nd/device/dts/msm8952/qm215-glocalme-g40.dts"
+/dts-v1/;
+
+# 1 "lk2nd/device/dts/skeleton64.dtsi" 1
+
+
+/dts-v1/;
+
+/ {
+ #address-cells = <2>;
+ #size-cells = <2>;
+
+ chosen { };
+
+ memory@80000000 {
+  device_type = "memory";
+  reg = <0 0x80000000 0 0>;
+ };
+};
+# 20 "lk2nd/device/dts/msm8952/qm215-glocalme-g40.dts" 2
+# 1 "lk2nd/device/dts/lk2nd.dtsi" 1
+
+# 1 "lk2nd/device/dts/include/dt-bindings/arm/qcom,ids.h" 1
+# 3 "lk2nd/device/dts/lk2nd.dtsi" 2
+# 1 "lk2nd/device/dts/include/dt-bindings/lk2nd/gpio.h" 1
+# 4 "lk2nd/device/dts/lk2nd.dtsi" 2
+# 1 "lk2nd/device/dts/include/dt-bindings/lk2nd/key-codes.h" 1
+# 5 "lk2nd/device/dts/lk2nd.dtsi" 2
+# 1 "lk2nd/device/dts/include/dt-bindings/lk2nd/sdhc.h" 1
+# 6 "lk2nd/device/dts/lk2nd.dtsi" 2
+
+/ {
+
+
+
+
+
+
+ model = "qm215-glocalme-g40";
+
+ lk2nd: lk2nd { };
+
+ lk2nd-hw {
+  /omit-if-no-ref/ tlmm: gpio-tlmm {
+   compatible = "lk2nd,gpio";
+
+   gpio-controller;
+   #gpio-cells = <2>;
+
+   phandle = <(0x47494f00 | ((1) & 0xff))>;
+  };
+
+  /omit-if-no-ref/ pmic: gpio-pmic {
+   compatible = "lk2nd,gpio";
+
+   gpio-controller;
+   #gpio-cells = <2>;
+
+   phandle = <(0x47494f00 | ((2) & 0xff))>;
+  };
+
+  /omit-if-no-ref/ pmic_pon: gpio-pmic-pon {
+   compatible = "lk2nd,gpio";
+
+   gpio-controller;
+   #gpio-cells = <2>;
+
+   phandle = <(0x47494f00 | ((3) & 0xff))>;
+  };
+
+  /omit-if-no-ref/ sdhc2: sdhc-2 {
+   compatible = "lk2nd,sdhci-msm";
+
+   phandle = <(0x53444300 | ((2) & 0xf))>;
+  };
+
+  /omit-if-no-ref/ sdhc3: sdhc-3 {
+   compatible = "lk2nd,sdhci-msm";
+
+   phandle = <(0x53444300 | ((3) & 0xf))>;
+  };
+ };
+};
+# 21 "lk2nd/device/dts/msm8952/qm215-glocalme-g40.dts" 2
+
+/ {
+ qcom,msm-id = <386 0>;
+
+
+
+
+
+
+
+ qcom,board-id = <(((1 & 0xff) << 16) | ((1 & 0xff) << 8) | 11) 0>,
+   <(((1 & 0xff) << 16) | ((1 & 0xff) << 8) | 11) 1>,
+   <(((1 & 0xff) << 16) | ((1 & 0xff) << 8) | 11) 2>,
+   <(((1 & 0xff) << 16) | ((1 & 0xff) << 8) | 11) 3>,
+   <(((1 & 0xff) << 16) | ((1 & 0xff) << 8) | 11) 4>,
+   <(((1 & 0xff) << 16) | ((1 & 0xff) << 8) | 11) 5>,
+   <(((1 & 0xff) << 16) | ((1 & 0xff) << 8) | 11) 6>,
+   <(((1 & 0xff) << 16) | ((1 & 0xff) << 8) | 11) 7>,
+   <(((1 & 0xff) << 16) | ((0 & 0xff) << 8) | 11) 0>,
+   <(((1 & 0xff) << 16) | ((0 & 0xff) << 8) | 11) 1>,
+   <(((1 & 0xff) << 16) | ((0 & 0xff) << 8) | 11) 2>,
+   <(((1 & 0xff) << 16) | ((0 & 0xff) << 8) | 11) 3>,
+   <(((1 & 0xff) << 16) | ((0 & 0xff) << 8) | 11) 4>,
+   <(((1 & 0xff) << 16) | ((0 & 0xff) << 8) | 11) 5>,
+   <(((1 & 0xff) << 16) | ((0 & 0xff) << 8) | 11) 6>,
+   <(((1 & 0xff) << 16) | ((0 & 0xff) << 8) | 11) 7>;
+};
+
+&lk2nd {
+ glocalme-g40 {
+  model = "GlocalMe G40";
+  compatible = "glocalme,g40";
+
+  lk2nd,dtb-files = "qm215-glocalme-g40";
+
+
+
+
+
+
+  lk2nd,match-panel;
+
+  panel {
+   compatible = "glocalme,g40-panel", "lk2nd,panel";
+
+
+   qcom,mdss_dsi_ili9881p_720p_cmd {
+    compatible = "glocalme,g40-ili9881p";
+    touchscreen-compatible = "goodix,gt1151";
+   };
+  };
+ };
+};
