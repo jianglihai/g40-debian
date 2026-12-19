@@ -27,6 +27,14 @@ jobs:
           chmod +x lk2nd/scripts/*.sh lk2nd/scripts/dtbTool lk2nd/scripts/mkbootimg 2>/dev/null || true
           ./lk2nd/scripts/dtbTool --help 2>&1 | head -2 || true
           set -o pipefail && make TOOLCHAIN_PREFIX=arm-none-eabi- LK2ND_DISPLAY=chuangwei_ili9881c_720p_video LK2ND_FORCE_FASTBOOT=1 lk2nd-msm8952 -j"$(nproc)" 2>&1 | tee build.log
+          # v1 头（offset40=1）：原厂 aboot 是 Android9 v1 头。实测 v1+无id贴尾dtb 被接受；v1+带id dtb=dtb not found
+          python3 - << 'PYEOF'
+d = bytearray(open('lk2nd/build-lk2nd-msm8952/lk2nd.img', 'rb').read())
+d[40:44] = (1).to_bytes(4, 'little')
+open('lk2nd/build-lk2nd-msm8952/lk2nd.img', 'wb').write(d)
+print('patched header_version=1')
+PYEOF
+
           echo "=== exit ok ==="
           find build-lk2nd-msm8952 -maxdepth 1 -type f | head -50
           find . -maxdepth 2 -name "*.img" | head -20
