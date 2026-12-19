@@ -18,14 +18,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gcc-arm-none-eabi python3 device-tree-compiler
 
-      - name: Generate ili9881p panel driver
-        run: |
-          pip3 install --only-binary=:all: pylibfdt || { sudo apt-get install -yqq swig libfdt-dev python3-dev && pip3 install pylibfdt; }
-          cd panelgen
-          python3 lmdpdg.py ../port/g40_panel.dtb
-          cp ili9881p_720p_cmd/lk_panel_ili9881p_720p_cmd.h ../lk2nd/lk2nd/display/panel/generated/
-          ls -la ../lk2nd/lk2nd/display/panel/generated/lk_panel_ili9881p*
-
       - name: Build lk2nd-msm8952
         working-directory: lk2nd
         run: |
