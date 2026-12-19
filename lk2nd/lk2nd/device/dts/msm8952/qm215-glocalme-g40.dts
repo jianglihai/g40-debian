@@ -28,22 +28,10 @@
 	 * 0x01000b (QRD, 1, 0) is added as a fallback in case the board-id reported
 	 * by SMEM/platform detection differs in the minor field.
 	 */
-	qcom,board-id = <QCOM_BOARD_ID(QRD, 1, 1) 0>,
-			<QCOM_BOARD_ID(QRD, 1, 1) 1>,
-			<QCOM_BOARD_ID(QRD, 1, 1) 2>,
-			<QCOM_BOARD_ID(QRD, 1, 1) 3>,
-			<QCOM_BOARD_ID(QRD, 1, 1) 4>,
-			<QCOM_BOARD_ID(QRD, 1, 1) 5>,
-			<QCOM_BOARD_ID(QRD, 1, 1) 6>,
-			<QCOM_BOARD_ID(QRD, 1, 1) 7>,
-			<QCOM_BOARD_ID(QRD, 1, 0) 0>,
-			<QCOM_BOARD_ID(QRD, 1, 0) 1>,
-			<QCOM_BOARD_ID(QRD, 1, 0) 2>,
-			<QCOM_BOARD_ID(QRD, 1, 0) 3>,
-			<QCOM_BOARD_ID(QRD, 1, 0) 4>,
-			<QCOM_BOARD_ID(QRD, 1, 0) 5>,
-			<QCOM_BOARD_ID(QRD, 1, 0) 6>,
-			<QCOM_BOARD_ID(QRD, 1, 0) 7>;
+	/* qcom,board-id 故意不设：设备 SMEM board-id 未确认，设了反而被 aboot
+	 * 的 variant/subtype 精确匹配拒掉（2026-12-19 实测 "dtb not found"）。
+	 * 原厂内核 DTB 同样没有 board-id，aboot 按 qcom,msm-id=<QCOM_ID_QM215 0> 选中。
+	 */
 };
 
 &lk2nd {
