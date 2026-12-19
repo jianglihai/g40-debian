@@ -20,7 +20,9 @@
 #include <lk2nd.dtsi>
 
 / {
-	qcom,msm-id = <QCOM_ID_QM215 0>;
+	/* 不设 qcom,msm-id/board-id/pmic-id：原厂 aboot 对无 id 属性的 DTB 走
+	 * 默认接受（原厂 boot.img 的 173B 骨架 DTB 即如此），而带 id 属性会触发
+	 * 与 SMEM 的严格匹配并被拒（实测 "dtb not found"）。lk2nd 运行不依赖这些。 */
 
 	/*
 	 * Board-id 0x01010b (QRD, major 1, minor 1) is what the stock dtbo overlay
