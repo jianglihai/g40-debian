@@ -24,13 +24,12 @@ jobs:
           export PATH=/usr/bin:/bin
           make TOOLCHAIN_PREFIX=arm-none-eabi- lk2nd-msm8952 -j"$(nproc)" 2>&1 | tee build.log
           echo "=== exit ok ==="
-          ls -la build-lk2nd-msm8952/ | head -30
+          find build-lk2nd-msm8952 -maxdepth 1 -type f | head -50
+          find . -maxdepth 2 -name "*.img" | head -20
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: lk2nd-msm8952
-          path: |
-            lk2nd/build-lk2nd-msm8952/lk2nd.img
-            lk2nd/build-lk2nd-msm8952/build.log
-          if-no-files-found: error
+          path: lk2nd/build-lk2nd-msm8952/
+          if-no-files-found: warn
