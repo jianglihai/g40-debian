@@ -26,6 +26,21 @@
 #define DSB .byte 0x4f, 0xf0, 0x7f, 0xf5
 #define ISB .byte 0x6f, 0xf0, 0x7f, 0xf5
 
+/* lk2nd 诊断：极早期探针（物理直写 ramoops console 区 pram_buf: sig/start/size/data[0]=ch）
+ * 复位后 Android pstore 的 console-ramoops 可读到最后执行的探针字符 */
+.macro LKDIAG_PROBE ch
+	ldr	r8, =0x91100000
+	ldr	r9, =0x43474244
+	str	r9, [r8]
+	mov	r9, #0
+	str	r9, [r8, #4]
+	str	r9, [r8, #8]
+	ldr	r9, =\ch
+	strb	r9, [r8, #12]
+	mov	r9, #1
+	str	r9, [r8, #8]
+.endm
+
 .section ".text.boot"
 .globl _start
 _start:
@@ -54,6 +69,7 @@ reset:
 	adr	r6, _start
 	adr	r7, lk_boot_args
 	stm	r7, {r0-r3, r6}
+	LKDIAG_PROBE 0x31
 
 #ifdef ENABLE_TRUSTZONE
 	/*Add reference to TZ symbol so linker includes it in final image */
@@ -75,6 +91,7 @@ reset:
 #endif
         /* Write SCTLR */
 	mcr		p15, 0, r0, c1, c0, 0
+	LKDIAG_PROBE 0x32
 #ifdef ENABLE_TRUSTZONE
   /*nkazi: not needed ? Setting VBAR to location of new vector table : 0x80000      */
  ldr             r0, =0x00080000
@@ -143,6 +160,7 @@ warm_boot_tag:
 #endif
 
 .Lstack_setup:
+	LKDIAG_PROBE 0x33
 	/* set up the stack for irq, fiq, abort, undefined, system/user, and lastly supervisor mode */
 	mrs     r0, cpsr
 	bic     r0, r0, #0x1f
@@ -201,6 +219,7 @@ warm_boot_tag:
 	ISB
 #endif
 
+	LKDIAG_PROBE 0x34
 	bl		kmain
 	b		.
 
