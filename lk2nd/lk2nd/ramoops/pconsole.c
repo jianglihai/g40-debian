@@ -8,6 +8,7 @@
  *   { sig='DBGC'(0x43474244), start(最旧字节下标), size(有效字节数), data[] }
  */
 #include <debug.h>
+#include <arch/arm/mmu.h>
 
 #define LK2ND_PCONSOLE_SIG    0x43474244U  /* 'DBGC' */
 #define LK2ND_PCONSOLE_SIZE   0x100000UL   /* 每个 zone 1MiB */
@@ -28,6 +29,16 @@ void lk2nd_pconsole_putc(char c)
 {
 	unsigned int i;
 	unsigned int datasz = LK2ND_PCONSOLE_SIZE - sizeof(struct pram_buf);
+	static int lk2nd_pconsole_mapped;
+
+	if (!lk2nd_pconsole_mapped) {
+		lk2nd_pconsole_mapped = 1;
+		/* msm8952 的平台映射只覆盖 0x80000000 起 90MB；
+		 * 把 ramoops 4 个区映射进页表（arm_mmu_init 不清 tt，早填的槽位开 MMU 后仍有效） */
+		for (i = 0; i < sizeof(lk2nd_pconsole_bases) / sizeof(lk2nd_pconsole_bases[0]); i++)
+			arm_mmu_map_section(lk2nd_pconsole_bases[i], lk2nd_pconsole_bases[i],
+					    MMU_MEMORY_TYPE_NORMAL_WRITE_BACK_ALLOCATE | MMU_MEMORY_AP_READ_WRITE);
+	}
 
 	for (i = 0; i < sizeof(lk2nd_pconsole_bases) / sizeof(lk2nd_pconsole_bases[0]); i++) {
 		struct pram_buf *b = (struct pram_buf *)lk2nd_pconsole_bases[i];
