@@ -6,9 +6,7 @@
  * Add `$(LOCAL_DIR)/qm215-glocalme-g40.dtb` to ADTBS in msm8952/rules.mk.
  *
  * Facts this file is based on (all read from the live device):
- *   - qcom,msm-id      : 386 (QCOM_ID_QM215), board qcom,qm215, PMIC PM8916
- *   - qcom,board-id    : 0x0001010b = QCOM_BOARD_ID(QRD, 1, 1)  (dtbo overlay root)
- *   - upstream variant : "QRD eMMC" (fastboot getvar variant)
+ *   - *   - *   - upstream variant : "QRD eMMC" (fastboot getvar variant)
  *   - display panel    : cmdline mdss_mdp.panel=1:dsi:0:qcom,mdss_dsi_chuangwei_ili9881c_720p_video:1:none:cfg:single_dsi (ro.boot cmdline)
  *   - touchscreen      : Goodix GT1X @ i2c 0x14 (driver: mainline goodix, gt1x family -> "goodix,gt1151")
  *   - stock cmdline    : androidboot.hwversion=G40_HW_V2, androidboot.baseband=msm
@@ -20,8 +18,10 @@
 #include <lk2nd.dtsi>
 
 / {
-	/* 不设 qcom,msm-id/board-id/pmic-id：原厂 aboot 对无 id 属性的 DTB 走
-	 * 默认接受（原厂 boot.img 的 173B 骨架 DTB 即如此），而带 id 属性会触发
+	/* 原厂 222KB QM215 DTB 实测：只有 qcom,msm-id=<386 0>（无 board-id/pmic-id）——aboot dev_tree 匹配用 */
+	qcom,msm-id = <QCOM_ID_QM215 0>;
+
+	/* 不设	 * 默认接受（原厂 boot.img 的 173B 骨架 DTB 即如此），而带 id 属性会触发
 	 * 与 SMEM 的严格匹配并被拒（实测 "dtb not found"）。lk2nd 运行不依赖这些。 */
 
 	/*
@@ -30,10 +30,8 @@
 	 * 0x01000b (QRD, 1, 0) is added as a fallback in case the board-id reported
 	 * by SMEM/platform detection differs in the minor field.
 	 */
-	/* qcom,board-id 故意不设：设备 SMEM board-id 未确认，设了反而被 aboot
-	 * 的 variant/subtype 精确匹配拒掉（2026-12-19 实测 "dtb not found"）。
-	 * 原厂内核 DTB 同样没有 board-id，aboot 按 qcom,msm-id=<QCOM_ID_QM215 0> 选中。
-	 */
+	/*	 * 的 variant/subtype 精确匹配拒掉（2026-12-19 实测 "dtb not found"）。
+	 * 原厂内核 DTB 同样没有 board-id，aboot 按	 */
 };
 
 &lk2nd {
