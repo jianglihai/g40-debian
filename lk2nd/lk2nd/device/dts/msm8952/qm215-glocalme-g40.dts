@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * lk2nd control device tree for GlocalMe G40 (QM215 / QRD)
+ *
+ * Target: lk2nd-msm8952 (lk2nd/device/dts/msm8952/qm215-glocalme-g40.dts)
+ * Add `$(LOCAL_DIR)/qm215-glocalme-g40.dtb` to ADTBS in msm8952/rules.mk.
+ *
+ * Facts this file is based on (all read from the live device):
+ *   - qcom,msm-id      : 386 (QCOM_ID_QM215), board qcom,qm215, PMIC PM8916
+ *   - qcom,board-id    : 0x0001010b = QCOM_BOARD_ID(QRD, 1, 1)  (dtbo overlay root)
+ *   - upstream variant : "QRD eMMC" (fastboot getvar variant)
+ *   - display panel    : cmdline mdss_mdp.panel=1:dsi:0:qcom,mdss_dsi_ili9881p_720p_cmd:1:none:cfg:single_dsi
+ *   - touchscreen      : Goodix GT1X @ i2c 0x14 (driver: mainline goodix, gt1x family -> "goodix,gt1151")
+ *   - stock cmdline    : androidboot.hwversion=G40_HW_V2, androidboot.baseband=msm
+ */
+
+/dts-v1/;
+
+#include <skeleton64.dtsi>
+#include <lk2nd.dtsi>
+
+/ {
+	qcom,msm-id = <QCOM_ID_QM215 0>;
+
+	/*
+	 * Board-id 0x01010b (QRD, major 1, minor 1) is what the stock dtbo overlay
+	 * carries. Variants are not exposed by the stock bootloader, so list 0..7.
+	 * 0x01000b (QRD, 1, 0) is added as a fallback in case the board-id reported
+	 * by SMEM/platform detection differs in the minor field.
+	 */
+	qcom,board-id = <QCOM_BOARD_ID(QRD, 1, 1) 0>,
+			<QCOM_BOARD_ID(QRD, 1, 1) 1>,
+			<QCOM_BOARD_ID(QRD, 1, 1) 2>,
+			<QCOM_BOARD_ID(QRD, 1, 1) 3>,
+			<QCOM_BOARD_ID(QRD, 1, 1) 4>,
+			<QCOM_BOARD_ID(QRD, 1, 1) 5>,
+			<QCOM_BOARD_ID(QRD, 1, 1) 6>,
+			<QCOM_BOARD_ID(QRD, 1, 1) 7>,
+			<QCOM_BOARD_ID(QRD, 1, 0) 0>,
+			<QCOM_BOARD_ID(QRD, 1, 0) 1>,
+			<QCOM_BOARD_ID(QRD, 1, 0) 2>,
+			<QCOM_BOARD_ID(QRD, 1, 0) 3>,
+			<QCOM_BOARD_ID(QRD, 1, 0) 4>,
+			<QCOM_BOARD_ID(QRD, 1, 0) 5>,
+			<QCOM_BOARD_ID(QRD, 1, 0) 6>,
+			<QCOM_BOARD_ID(QRD, 1, 0) 7>;
+};
+
+&lk2nd {
+	glocalme-g40 {
+		model = "GlocalMe G40";
+		compatible = "glocalme,g40";
+
+		lk2nd,dtb-files = "qm215-glocalme-g40";
+
+		/*
+		 * Single panel SKU, but keep the canonical match-panel node so
+		 * lk2nd can identify the panel from the bootloader cmdline and
+		 * patch the panel + touchscreen compatibles into the OS DTB.
+		 */
+		lk2nd,match-panel;
+
+		panel {
+			compatible = "glocalme,g40-panel", "lk2nd,panel";
+
+			/* Node name must match the bootloader cmdline panel name */
+			qcom,mdss_dsi_ili9881p_720p_cmd {
+				compatible = "glocalme,g40-ili9881p";
+				touchscreen-compatible = "goodix,gt1151";
+			};
+		};
+	};
+};

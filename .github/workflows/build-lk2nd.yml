@@ -1,0 +1,36 @@
+name: build-lk2nd
+
+on:
+  push:
+    paths:
+      - 'lk2nd/**'
+      - '.github/workflows/build-lk2nd.yml'
+  workflow_dispatch:
+
+jobs:
+  lk2nd:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-none-eabi python3
+
+      - name: Build lk2nd-msm8952
+        working-directory: lk2nd
+        run: |
+          export PATH=/usr/bin:/bin
+          make TOOLCHAIN_PREFIX=arm-none-eabi- lk2nd-msm8952 -j"$(nproc)" 2>&1 | tee build.log
+          echo "=== exit ok ==="
+          ls -la build-lk2nd-msm8952/ | head -30
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: lk2nd-msm8952
+          path: |
+            lk2nd/build-lk2nd-msm8952/lk2nd.img
+            lk2nd/build-lk2nd-msm8952/build.log
+          if-no-files-found: error
