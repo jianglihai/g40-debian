@@ -29,6 +29,9 @@
 #include <arch.h>
 #include <platform.h>
 #include <target.h>
+
+extern void lk2nd_pconsole_putc(char c);
+#define LK2ND_PROBE(c) lk2nd_pconsole_putc(c)
 #include <lib/heap.h>
 #include <kernel/thread.h>
 #include <kernel/timer.h>
@@ -77,19 +80,31 @@ void kmain(void)
 	thread_t *thr;
 
 	// get us into some sort of thread context
+	LK2ND_PROBE('A');
 	thread_init_early();
+	LK2ND_PROBE('B');
 
 	// early arch stuff
+	LK2ND_PROBE('C');
 	arch_early_init();
+	LK2ND_PROBE('D');
 
 	// do any super early platform initialization
+	LK2ND_PROBE('E');
 	platform_early_init();
+	LK2ND_PROBE('F');
 
 	// do any super early target initialization
+	LK2ND_PROBE('H');
 	target_early_init();
+	LK2ND_PROBE('I');
 
+	LK2ND_PROBE('J');
 	debug_init();
+	LK2ND_PROBE('K');
+	LK2ND_PROBE('L');
 	dprintf(INFO, "welcome to lk\n\n");
+	LK2ND_PROBE('M');
 	bs_set_timestamp(BS_BL_START);
 
 	// deal with any static constructors
