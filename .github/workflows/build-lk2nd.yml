@@ -27,7 +27,7 @@ jobs:
           chmod +x lk2nd/scripts/*.sh lk2nd/scripts/dtbTool lk2nd/scripts/mkbootimg 2>/dev/null || true
           ./lk2nd/scripts/dtbTool --help 2>&1 | head -2 || true
           set -o pipefail && make TOOLCHAIN_PREFIX=arm-none-eabi- LK2ND_DISPLAY=chuangwei_ili9881c_720p_video LK2ND_FORCE_FASTBOOT=1 lk2nd-msm8952 -j"$(nproc)" 2>&1 | tee build.log
-          python3 -c "import struct; p='lk2nd/build-lk2nd-msm8952/lk2nd.img'; d=bytearray(open(p,'rb').read()); d[40:44]=struct.pack('<I',1); open(p,'wb').write(d); print('patched header_version=1')"
+          python3 -c "import struct; p='build-lk2nd-msm8952/lk2nd.img'; d=bytearray(open(p,'rb').read()); d[40:44]=struct.pack('<I',1); open(p,'wb').write(d); print('patched header_version=1')"
           echo "=== exit ok ==="
           find build-lk2nd-msm8952 -maxdepth 1 -type f | head -50
           find . -maxdepth 2 -name "*.img" | head -20
