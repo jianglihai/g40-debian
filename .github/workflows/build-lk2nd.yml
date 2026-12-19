@@ -18,6 +18,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gcc-arm-none-eabi python3 device-tree-compiler
 
+      - name: Debug script perms
+        run: |
+          ls -la lk2nd/scripts/dtbTool lk2nd/scripts/mkbootimg lk2nd/scripts/describe-version.sh || true
+          head -c 60 lk2nd/scripts/dtbTool || true
+          echo
+          git log --oneline -1
       - name: Build lk2nd-msm8952
         working-directory: lk2nd
         run: |
