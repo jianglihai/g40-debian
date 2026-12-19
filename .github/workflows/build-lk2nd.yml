@@ -18,13 +18,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gcc-arm-none-eabi python3 device-tree-compiler
 
-      - name: Debug symlinks
-        run: |
-          ls -la lk2nd/device/dts/include/ || true
-          file lk2nd/device/dts/include/dt-bindings || true
-          readlink lk2nd/device/dts/include/dt-bindings || true
-          ls lk2nd/device/dts/include/dt-bindings/ 2>&1 | head -5 || true
-          ls lk2nd/include/dt-bindings/arm/ || true
       - name: Build lk2nd-msm8952
         working-directory: lk2nd
         run: |
