@@ -9,7 +9,7 @@
  *   - qcom,msm-id      : 386 (QCOM_ID_QM215), board qcom,qm215, PMIC PM8916
  *   - qcom,board-id    : 0x0001010b = QCOM_BOARD_ID(QRD, 1, 1)  (dtbo overlay root)
  *   - upstream variant : "QRD eMMC" (fastboot getvar variant)
- *   - display panel    : cmdline mdss_mdp.panel=1:dsi:0:qcom,mdss_dsi_ili9881p_720p_cmd:1:none:cfg:single_dsi
+ *   - display panel    : cmdline mdss_mdp.panel=1:dsi:0:qcom,mdss_dsi_chuangwei_ili9881c_720p_video:1:none:cfg:single_dsi (ro.boot cmdline)
  *   - touchscreen      : Goodix GT1X @ i2c 0x14 (driver: mainline goodix, gt1x family -> "goodix,gt1151")
  *   - stock cmdline    : androidboot.hwversion=G40_HW_V2, androidboot.baseband=msm
  */
@@ -54,8 +54,8 @@
 			compatible = "glocalme,g40-panel", "lk2nd,panel";
 
 			/* Node name must match the bootloader cmdline panel name */
-			qcom,mdss_dsi_ili9881p_720p_cmd {
-				compatible = "glocalme,g40-ili9881p";
+			qcom,mdss_dsi_chuangwei_ili9881c_720p_video {
+				compatible = "glocalme,g40-chuangwei-ili9881c";
 				touchscreen-compatible = "goodix,gt1151";
 			};
 		};
