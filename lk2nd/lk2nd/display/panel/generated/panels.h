@@ -14,7 +14,7 @@
 #include "lk_panel_ili9806e_boyi_byt45mp41t1m_4p5cpt.h"
 #include "lk_panel_ili9806e_fwvga_hsd_hlt_video.h"
 #include "lk_panel_ili9881c_hd_video.h"
-#include "lk_panel_ili9881p_720p_cmd.h"
+#include "lk_panel_chuangwei_ili9881c_720p_video.h"
 #include "lk_panel_innolux_qhd_video.h"
 #include "lk_panel_nt35510s_fwvga_cmd.h"
 #include "lk_panel_orise8012a_fwvga_cmd.h"
