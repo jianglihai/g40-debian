@@ -28,6 +28,8 @@ jobs:
         working-directory: lk2nd
         run: |
           export PATH=/usr/bin:/bin
+          chmod +x lk2nd/scripts/*.sh lk2nd/scripts/dtbTool lk2nd/scripts/mkbootimg 2>/dev/null || true
+          ./lk2nd/scripts/dtbTool --help 2>&1 | head -2 || true
           set -o pipefail && make TOOLCHAIN_PREFIX=arm-none-eabi- lk2nd-msm8952 -j"$(nproc)" 2>&1 | tee build.log
           echo "=== exit ok ==="
           find build-lk2nd-msm8952 -maxdepth 1 -type f | head -50
