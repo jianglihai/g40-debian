@@ -9,4 +9,5 @@ DTBS += \
 	$(LOCAL_DIR)/msm8917-huawei-kobe.dtb \
 
 QCDTBS += \
+	$(LOCAL_DIR)/qm215-glocalme-g40.dtb \
 	$(LOCAL_DIR)/msm8917-mtp.dtb \

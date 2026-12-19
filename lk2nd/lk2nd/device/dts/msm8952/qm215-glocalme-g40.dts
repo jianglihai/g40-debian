@@ -20,6 +20,11 @@
 #include <lk2nd.dtsi>
 
 / {
+	/* 原厂 aboot(Android9, v1 头) 走 QCDT 表匹配：表记录由 dtbTool 从这两个属性生成，
+	 * 必须在 QCDTBS 里包含本 dtb 才能出现匹配记录（2026-12-20 排查结论） */
+	qcom,msm-id = <QCOM_ID_QM215 0>;
+	qcom,board-id = <QCOM_BOARD_ID(QRD, 1, 1) 0>;
+
 	/* 不设 qcom,msm-id/board-id/pmic-id：原厂 aboot 对无 id 属性的 DTB 走
 	 * 默认接受（原厂 boot.img 的 173B 骨架 DTB 即如此），而带 id 属性会触发
 	 * 与 SMEM 的严格匹配并被拒（实测 "dtb not found"）。lk2nd 运行不依赖这些。 */
