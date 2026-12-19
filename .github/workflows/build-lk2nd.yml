@@ -18,19 +18,23 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gcc-arm-none-eabi python3 device-tree-compiler
 
-      - name: Debug script perms
+      - name: Generate ili9881p panel driver
         run: |
-          ls -la lk2nd/scripts/dtbTool lk2nd/scripts/mkbootimg lk2nd/scripts/describe-version.sh || true
-          head -c 60 lk2nd/scripts/dtbTool || true
-          echo
-          git log --oneline -1
+          pip3 install pylibfdt
+          cd panelgen
+          python3 lmdpdg.py ../port/g40_panel.dtb
+          cp ili9881p_720p_cmd/lk_panel_ili9881p_720p_cmd.h ../lk2nd/lk2nd/display/panel/generated/
+          ls -la ../lk2nd/lk2nd/display/panel/generated/lk_panel_ili9881p*
+
       - name: Build lk2nd-msm8952
         working-directory: lk2nd
         run: |
           export PATH=/usr/bin:/bin
           chmod +x lk2nd/scripts/*.sh lk2nd/scripts/dtbTool lk2nd/scripts/mkbootimg 2>/dev/null || true
           ./lk2nd/scripts/dtbTool --help 2>&1 | head -2 || true
-          set -o pipefail && make TOOLCHAIN_PREFIX=arm-none-eabi- lk2nd-msm8952 -j"$(nproc)" 2>&1 | tee build.log
+          chmod +x lk2nd/scripts/*.sh lk2nd/scripts/dtbTool lk2nd/scripts/mkbootimg 2>/dev/null || true
+          ./lk2nd/scripts/dtbTool --help 2>&1 | head -2 || true
+          set -o pipefail && make TOOLCHAIN_PREFIX=arm-none-eabi- LK2ND_DISPLAY=ili9881p_720p_cmd lk2nd-msm8952 -j"$(nproc)" 2>&1 | tee build.log
           echo "=== exit ok ==="
           find build-lk2nd-msm8952 -maxdepth 1 -type f | head -50
           find . -maxdepth 2 -name "*.img" | head -20

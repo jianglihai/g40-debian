@@ -1,11 +1,2 @@
-lk2nd/build-*/
-*.o
-*.d
-lk2nd/lib/openssl/**
-lk2nd/lib/openssl/
-lk2nd/lk2nd/certs/**
-*.pem
-*.pk8
 lk2nd-final*/
 lk2nd-artifact*/
-build.log
