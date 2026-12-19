@@ -129,6 +129,10 @@ void debug_init(void)
 
 void _dputc(char c)
 {
+	{
+		extern void lk2nd_pconsole_putc(char c);
+		lk2nd_pconsole_putc(c);
+	}
 #if WITH_DEBUG_LOG_BUF
 	log_putc(c);
 #endif
