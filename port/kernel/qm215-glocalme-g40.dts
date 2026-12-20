@@ -107,6 +107,8 @@
 
 &blsp1_i2c3 {
 	status = "okay";
+	/* vendor DT: qcom,clk-freq-out = <400000> (upstream default is 100 kHz) */
+	clock-frequency = <400000>;
 
 	touchscreen@14 {
 		compatible = "goodix,gt1151";	/* Goodix GT1X family; driver resolves ID at runtime */
@@ -394,8 +396,9 @@
 	tsp_int_rst_default: tsp-int-rst-default-state {
 		pins = "gpio64", "gpio65";
 		function = "gpio";
-		drive-strength = <2>;
-		bias-disable;
+		/* vendor active state: pull-up, drive-strength 8 */
+		drive-strength = <8>;
+		bias-pull-up;
 	};
 
 	rt9471_int_default: rt9471-int-default-state {

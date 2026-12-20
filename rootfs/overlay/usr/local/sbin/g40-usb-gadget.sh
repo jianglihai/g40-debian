@@ -165,14 +165,24 @@ activate_locked() {
 # descriptors.  It never exits: the gadget can be torn down and rebuilt by an
 # adbd restart (ExecStopPost stop / ExecStartPre setup), and the loop simply
 # keeps watching (and is harmless when the gadget is absent or RNDIS-only).
+# read_file FILE : read the first line of FILE into REPLY (no fork; dash read
+# builtin handles files without a trailing newline).  Empty on error.
+read_file() {
+	REPLY=
+	IFS= read -r REPLY < "$1" 2>/dev/null || true
+}
+
 watch_tick() {
-	if [ -d "$G" ] && [ -L "$G/configs/c.1/ffs.adb" ] &&
-	   [ -z "$(tr -d '\n' < "$G/UDC" 2>/dev/null || true)" ] &&
-	   [ "$(tr -d '\n' < "$G/functions/ffs.adb/ready" 2>/dev/null || true)" = "1" ]; then
-		udc="$(ls "$UDC_DIR" 2>/dev/null | head -n 1)"
-		if [ -n "$udc" ]; then
-			echo "$udc" > "$G/UDC" 2>/dev/null || true
-		fi
+	# low-fork checks: only touch the UDC when it is unbound.
+	[ -d "$G" ] || return 0
+	[ -L "$G/configs/c.1/ffs.adb" ] || return 0
+	read_file "$G/UDC"
+	[ -z "$REPLY" ] || return 0
+	read_file "$G/functions/ffs.adb/ready"
+	[ "$REPLY" = "1" ] || return 0
+	udc="$(ls "$UDC_DIR" 2>/dev/null | head -n 1)"
+	if [ -n "$udc" ]; then
+		echo "$udc" > "$G/UDC" 2>/dev/null || true
 	fi
 }
 
@@ -185,11 +195,20 @@ watch_tick() {
 # StopWorker instead of polling) and restart adbd: adbd's ExecStopPost/Pre
 # rebuild the gadget and ExecStartPost re-binds the UDC.
 adbd_wedged() {
-	p=$(pidof adbd 2>/dev/null | cut -d' ' -f1)
+	# find adbd without forking: read /proc/<pid>/comm
+	p=
+	for d in /proc/[0-9]*; do
+		read_file "$d/comm"
+		[ "$REPLY" = "adbd" ] || continue
+		p="${d#/proc/}"
+		break
+	done
 	[ -n "$p" ] || return 1
 	for t in /proc/"$p"/task/*; do
-		[ "$(cat "$t/comm" 2>/dev/null)" = "UsbFfs-monitor" ] || continue
-		case "$(cat "$t/wchan" 2>/dev/null)" in
+		read_file "$t/comm"
+		[ "$REPLY" = "UsbFfs-monitor" ] || continue
+		read_file "$t/wchan"
+		case "$REPLY" in
 			hrtimer*) return 0 ;;
 		esac
 	done
@@ -198,19 +217,37 @@ adbd_wedged() {
 
 watch() {
 	wedged=0
+	tick=0
 	while :; do
-		with_lock watch_tick
-		if [ -L "$G/configs/c.1/ffs.adb" ] && adbd_wedged; then
-			wedged=$((wedged + 1))
+		# fast path: only take the lock (subshell + flock) when the UDC looks
+		# unbound and adbd has published descriptors, i.e. when watch_tick
+		# could actually write to the UDC.
+		if [ -L "$G/configs/c.1/ffs.adb" ]; then
+			read_file "$G/UDC"
+			if [ -z "$REPLY" ]; then
+				read_file "$G/functions/ffs.adb/ready"
+				if [ "$REPLY" = "1" ]; then
+					with_lock watch_tick
+				fi
+			fi
+			# Wedge check every 2 ticks (~2s), 3 hits -> restart after ~6s.
+			tick=$((tick + 1))
+			if [ $((tick % 2)) -eq 0 ]; then
+				if adbd_wedged; then
+					wedged=$((wedged + 1))
+				else
+					wedged=0
+				fi
+				if [ "$wedged" -ge 3 ]; then
+					wedged=0
+					echo "g40-usb-gadget: adbd USB monitor stuck after disconnect, restarting adbd" >&2
+					systemctl restart adbd 2>/dev/null || true
+				fi
+			fi
 		else
 			wedged=0
 		fi
-		if [ "$wedged" -ge 10 ]; then
-			wedged=0
-			echo "g40-usb-gadget: adbd USB monitor stuck after disconnect, restarting adbd" >&2
-			systemctl restart adbd 2>/dev/null || true
-		fi
-		sleep 0.2
+		sleep 1
 	done
 }
 
