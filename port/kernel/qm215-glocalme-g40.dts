@@ -229,6 +229,13 @@
 };
 
 &usb_hs_phy {
+	/* phy-qcom-usb-hs-28nm expects vdd / vdda1p8 / vdda3p3.
+	 * qm215-pm8916.dtsi used the old qcom,usb-hs-phy names (v1p8/v3p3),
+	 * so remap to the 28nm names; keep L7 (1.8V) and L13 (3.075V). */
+	/delete-property/ v1p8-supply;
+	/delete-property/ v3p3-supply;
+	vdda1p8-supply = <&pm8916_l7>;
+	vdda3p3-supply = <&pm8916_l13>;
 	status = "okay";
 };
 
