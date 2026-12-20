@@ -1,0 +1,12 @@
+[Unit]
+Description=Start the Qualcomm modem remoteproc (Hexagon MSS)
+After=g40-modem-fw.service
+Requires=g40-modem-fw.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/g40-modem-start.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

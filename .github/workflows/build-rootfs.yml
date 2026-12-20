@@ -57,11 +57,33 @@ jobs:
           sudo cp /usr/bin/qemu-aarch64-static rootfs/usr/bin/
           sudo chroot rootfs /debootstrap/debootstrap --second-stage
 
+      - name: Install on-device packages (sway kiosk, fastfetch, modem tools)
+        run: |
+          set -eux
+          # qemu-user is registered on the host binfmt_misc, so chroot works
+          sudo cp /etc/resolv.conf rootfs/etc/resolv.conf
+          sudo mkdir -p rootfs/proc rootfs/sys rootfs/dev rootfs/tmp
+          sudo mount --bind /proc rootfs/proc || true
+          sudo mount --bind /sys rootfs/sys || true
+          sudo mount --bind /dev rootfs/dev || true
+          # prevent maintainer scripts from trying to start services in chroot
+          printf '#!/bin/sh\nexit 101\n' | sudo tee rootfs/usr/sbin/policy-rc.d >/dev/null
+          sudo chmod +x rootfs/usr/sbin/policy-rc.d
+          sudo chroot rootfs apt-get update
+          sudo chroot rootfs env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            fastfetch foot sway swaybg wvkbd seatd fonts-dejavu-core \
+            libqmi-utils usbutils grim
+          # keep the image small: drop apt caches
+          sudo chroot rootfs apt-get clean
+          sudo rm -f rootfs/usr/sbin/policy-rc.d
+          sudo umount rootfs/dev rootfs/sys rootfs/proc 2>/dev/null || true
+          sudo rm -f rootfs/etc/resolv.conf
+
       - name: Configure rootfs and apply overlay
         run: |
           set -eux
           sudo cp -a rootfs/overlay/. rootfs/
-          sudo chmod +x rootfs/usr/local/sbin/g40-usb-gadget.sh
+          sudo chmod +x rootfs/usr/local/sbin/g40-usb-gadget.sh rootfs/usr/local/sbin/g40-screen.pl rootfs/usr/local/sbin/g40-modem-fw.sh rootfs/usr/local/sbin/g40-modem-start.sh
           echo 'root:jianglihai' | sudo chroot rootfs chpasswd
           # serial + ssh console; root login on ttyMSM0
           sudo mkdir -p rootfs/etc/systemd/system/serial-getty@ttyMSM0.service.d
@@ -71,6 +93,7 @@ jobs:
           ExecStart=-/sbin/agetty --autologin root --keep-baud 115200,57600,38400,9600 %I $TERM
           EOF
           sudo chroot rootfs systemctl enable ssh.service g40-usb-gadget.service g40-usb-gadget-activate.service g40-usb-gadget-watch.service systemd-networkd.service adbd.service
+          sudo chroot rootfs systemctl enable seatd.service g40-sway.service g40-screen.service g40-resize2fs.service g40-modem-fw.service g40-modem.service
           # adbd.service has Wants=/After=network-online.target; wait-online would
           # block 120s because the USB link is not online until the host connects.
           sudo chroot rootfs systemctl disable systemd-networkd-wait-online.service || true

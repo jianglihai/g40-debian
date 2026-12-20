@@ -1,0 +1,15 @@
+# GlocalMe G40 720x1280 kiosk-ish sway (portrait)
+output DSI-1 mode 720x1280 position 0 0
+output * bg #000000 solid_color
+default_border none
+default_floating_border none
+gaps inner 0
+gaps outer 0
+font pango:DejaVu Sans Mono 10
+xwayland disable
+
+# terminal with system info, then interactive shell
+exec foot --font='DejaVu Sans Mono:size=11' -e sh -c 'fastfetch; exec bash'
+
+# on-screen keyboard (wvkbd): portrait height 250 px
+exec_always wvkbd-mobintl -H 250 --fn 'DejaVu Sans 16'

@@ -1,0 +1,12 @@
+[Unit]
+Description=Copy stock modem firmware from mmcblk0p1 into /lib/firmware
+After=local-fs.target
+Before=g40-modem.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/g40-modem-fw.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

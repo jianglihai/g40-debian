@@ -1,0 +1,19 @@
+[Unit]
+Description=GlocalMe G40 sway kiosk (fastfetch terminal + wvkbd on-screen keyboard, pixman software rendering)
+After=seatd.service local-fs.target
+Wants=seatd.service
+
+[Service]
+Type=simple
+Environment=XDG_RUNTIME_DIR=/run/user/0
+Environment=WLR_RENDERER=pixman
+Environment=WLR_NO_HARDWARE_CURSORS=1
+Environment=TERM=foot
+ExecStartPre=/bin/mkdir -p /run/user/0
+ExecStartPre=/bin/chmod 700 /run/user/0
+ExecStart=/usr/bin/sway -c /etc/sway/config
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

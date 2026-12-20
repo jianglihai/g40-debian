@@ -1,0 +1,12 @@
+[Unit]
+Description=GlocalMe G40 screen power daemon (power key off/on, touch wake, idle blank)
+After=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/perl /usr/local/sbin/g40-screen.pl --idle 120
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

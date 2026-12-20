@@ -185,6 +185,10 @@
 	status = "okay";
 };
 
+&mba_mem {
+	status = "okay";
+};
+
 &modem {
 	status = "okay";
 };

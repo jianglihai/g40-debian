@@ -1,0 +1,12 @@
+[Unit]
+Description=Grow the root filesystem to fill the userdata partition (mmcblk0p59)
+After=systemd-remount-fs.service local-fs.target
+Before=systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+ExecStart=/sbin/resize2fs /dev/mmcblk0p59
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
