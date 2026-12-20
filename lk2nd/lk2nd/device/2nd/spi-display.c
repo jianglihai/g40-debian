@@ -21,7 +21,9 @@ static void lk2nd_device2nd_init_spi_display(void)
 	static struct fbcon_config fb;
 	int ret;
 
-	if (strcmp(lk2nd_dev.panel.intf, "spi"))
+	/* panel.intf is only set when the panel was parsed from the cmdline;
+	 * with LK2ND_DISPLAY (panel->name preset) it stays NULL. */
+	if (!lk2nd_dev.panel.intf || strcmp(lk2nd_dev.panel.intf, "spi"))
 		return;
 
 	if (!lk2nd_dev.panel.initialized) {
