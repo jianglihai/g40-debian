@@ -18,9 +18,31 @@ jobs:
         run: |
           set -eux
           sudo apt-get update
-          sudo apt-get install -y debootstrap qemu-user-static binfmt-support e2fsprogs
-          sudo update-binfmts --enable qemu-aarch64 || true
-          ls /proc/sys/fs/binfmt_misc/ | head
+          sudo apt-get install -y debootstrap e2fsprogs gpgv
+          sudo apt-get install -y debian-archive-keyring || {
+            curl -fsSL -o /tmp/debian-archive-keyring.deb \
+              http://archive.ubuntu.com/ubuntu/pool/universe/d/debian-archive-keyring/debian-archive-keyring_2025.1ubuntu1_all.deb
+            sudo dpkg -i /tmp/debian-archive-keyring.deb
+          }
+          ls -l /usr/share/keyrings/debian-archive-keyring.pgp
+          # ubuntu-latest (resolute) no longer ships a real qemu-user-static package
+          # (it is a virtual package provided by qemu-user-binfmt, which needs
+          # ubuntu-virt). Fetch the static qemu-aarch64 binary from noble instead.
+          if ! command -v qemu-aarch64-static >/dev/null 2>&1; then
+            curl -fsSL -o /tmp/qemu-user-static.deb \
+              http://archive.ubuntu.com/ubuntu/pool/universe/q/qemu/qemu-user-static_8.2.2+ds-0ubuntu1_amd64.deb
+            sudo dpkg-deb -x /tmp/qemu-user-static.deb /tmp/qus
+            sudo install -m 0755 /tmp/qus/usr/bin/qemu-aarch64-static /usr/bin/qemu-aarch64-static
+          fi
+          ls -l /usr/bin/qemu-aarch64-static
+          # register binfmt_misc explicitly (systemd-binfmt may not run in the runner)
+          sudo mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc 2>/dev/null || true
+          if [ ! -e /proc/sys/fs/binfmt_misc/qemu-aarch64 ]; then
+            printf '%s\n' ':qemu-aarch64:M::\x7fELF\x02\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\xb7\x00:\xff\xff\xff\xff\xff\xff\xff\x00\xff\xff\xff\xff\xff\xff\xff\xff\xfe\xff\xff\xff:/usr/bin/qemu-aarch64-static:OCF' | sudo tee /proc/sys/fs/binfmt_misc/register
+          fi
+          ls -l /proc/sys/fs/binfmt_misc/
+          cat /proc/sys/fs/binfmt_misc/qemu-aarch64
+          debootstrap --version
 
       - name: Stage 1 debootstrap (arm64 trixie)
         run: |
