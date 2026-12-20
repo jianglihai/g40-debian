@@ -176,9 +176,40 @@ watch_tick() {
 	fi
 }
 
+# On FUNCTIONFS_DISABLE/UNBIND (host disconnect, UDC unbind) adbd 34.0.5 wedges:
+# StartMonitor() breaks out, StopWorker() then spins forever because
+# pthread_kill() on the already-exited joinable worker keeps returning 0, so
+# ~UsbFfsConnection blocks in monitor_thread_.join(), ep0 is never closed and
+# the ffs function never resets -> ADB stays offline even after the UDC is
+# re-bound.  Detect the wedged monitor thread (it sleeps in nanosleep inside
+# StopWorker instead of polling) and restart adbd: adbd's ExecStopPost/Pre
+# rebuild the gadget and ExecStartPost re-binds the UDC.
+adbd_wedged() {
+	p=$(pidof adbd 2>/dev/null | cut -d' ' -f1)
+	[ -n "$p" ] || return 1
+	for t in /proc/"$p"/task/*; do
+		[ "$(cat "$t/comm" 2>/dev/null)" = "UsbFfs-monitor" ] || continue
+		case "$(cat "$t/wchan" 2>/dev/null)" in
+			hrtimer*) return 0 ;;
+		esac
+	done
+	return 1
+}
+
 watch() {
+	wedged=0
 	while :; do
 		with_lock watch_tick
+		if [ -L "$G/configs/c.1/ffs.adb" ] && adbd_wedged; then
+			wedged=$((wedged + 1))
+		else
+			wedged=0
+		fi
+		if [ "$wedged" -ge 10 ]; then
+			wedged=0
+			echo "g40-usb-gadget: adbd USB monitor stuck after disconnect, restarting adbd" >&2
+			systemctl restart adbd 2>/dev/null || true
+		fi
 		sleep 0.2
 	done
 }
