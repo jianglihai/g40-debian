@@ -21,10 +21,7 @@ jobs:
       - name: Fetch upstream kernel
         run: |
           set -eux
-          curl -L -o linux.tar.gz "https://github.com/${UPSTREAM_REPO}/archive/refs/tags/${UPSTREAM_REF}.tar.gz"
-          mkdir -p linux
-          tar -xzf linux.tar.gz -C linux --strip-components=1
-          rm -f linux.tar.gz
+          git clone --depth 1 --branch "${UPSTREAM_REF}" "https://github.com/${UPSTREAM_REPO}.git" linux
           ls linux/arch/arm64/boot/dts/qcom/qm215-nokia-weeknd.dts
 
       - name: Apply G40 port files
