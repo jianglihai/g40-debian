@@ -1,0 +1,75 @@
+name: build-rootfs
+
+on:
+  push:
+    paths:
+      - 'rootfs/**'
+      - 'port/sparse_split.py'
+      - '.github/workflows/build-rootfs.yml'
+  workflow_dispatch:
+
+jobs:
+  rootfs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          set -eux
+          sudo apt-get update
+          sudo apt-get install -y debootstrap qemu-user-static binfmt-support e2fsprogs
+          sudo update-binfmts --enable qemu-aarch64 || true
+          ls /proc/sys/fs/binfmt_misc/ | head
+
+      - name: Stage 1 debootstrap (arm64 trixie)
+        run: |
+          set -eux
+          sudo debootstrap --arch=arm64 --foreign --variant=minbase \
+            --include=systemd-sysv,openssh-server,iproute2,iputils-ping,usbutils,e2fsprogs,ca-certificates \
+            trixie rootfs http://deb.debian.org/debian
+
+      - name: Stage 2 debootstrap (qemu chroot)
+        run: |
+          set -eux
+          sudo cp /usr/bin/qemu-aarch64-static rootfs/usr/bin/
+          sudo chroot rootfs /debootstrap/debootstrap --second-stage
+
+      - name: Configure rootfs and apply overlay
+        run: |
+          set -eux
+          sudo cp -a rootfs/overlay/. rootfs/
+          sudo chmod +x rootfs/usr/local/sbin/g40-usb-gadget.sh
+          echo 'root:jianglihai' | sudo chroot rootfs chpasswd
+          # serial + ssh console; root login on ttyMSM0
+          sudo mkdir -p rootfs/etc/systemd/system/serial-getty@ttyMSM0.service.d
+          sudo tee rootfs/etc/systemd/system/serial-getty@ttyMSM0.service.d/override.conf >/dev/null <<'EOF'
+          [Service]
+          ExecStart=
+          ExecStart=-/sbin/agetty --autologin root --keep-baud 115200,57600,38400,9600 %I $TERM
+          EOF
+          sudo chroot rootfs systemctl enable ssh.service g40-usb-gadget.service systemd-networkd.service
+          sudo chroot rootfs systemctl set-default multi-user.target
+          sudo rm -f rootfs/usr/bin/qemu-aarch64-static
+          sudo rm -rf rootfs/debootstrap
+
+      - name: Build ext4 rootfs image
+        run: |
+          set -eux
+          rm -f rootfs.img
+          truncate -s 2G rootfs.img
+          sudo mke2fs -q -t ext4 -b 4096 -L g40root -O ^metadata_csum,^64bit -d rootfs rootfs.img
+          sudo resize2fs -M rootfs.img
+          ls -l rootfs.img
+          # gzip for artifact transport
+          gzip -1 -c rootfs.img > rootfs.img.gz
+          ls -l rootfs.img.gz
+          sha256sum rootfs.img rootfs.img.gz
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: g40-rootfs
+          path: |
+            rootfs.img.gz
+          if-no-files-found: error

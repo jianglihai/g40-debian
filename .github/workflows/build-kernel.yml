@@ -57,6 +57,34 @@ jobs:
           make -j"$(nproc)" CROSS_COMPILE=aarch64-linux-gnu- dtbs
           ls -l arch/arm64/boot/Image.gz arch/arm64/boot/dts/qcom/qm215-glocalme-g40.dtb
 
+      - name: Build ext2 boot filesystem (cache partition)
+        run: |
+          set -eux
+          sudo apt-get install -y e2fsprogs
+          rm -rf bootfs && mkdir -p bootfs/extlinux
+          cp port/bootfs/extlinux/extlinux.conf bootfs/extlinux/extlinux.conf
+          cp linux/arch/arm64/boot/Image.gz bootfs/Image.gz
+          cp linux/arch/arm64/boot/dts/qcom/qm215-glocalme-g40.dtb bootfs/qm215-glocalme-g40.dtb
+          # LK's ext2 driver: rev 1, no extents, no metadata_csum, no 64bit, no journal,
+          # ro_compat must be only sparse_super|large_file
+          rm -f bootfs.img
+          truncate -s 64M bootfs.img
+          mke2fs -q -t ext2 -b 4096 -L g40boot \
+            -O ^metadata_csum,^64bit,^extent,^has_journal,^resize_inode,^dir_index,^sparse_super2,^orphan_file,^large_dir,^meta_bg,^huge_file,^extra_isize \
+            -d bootfs bootfs.img
+          python3 - <<'PY'
+          import struct
+          d = open("bootfs.img", "rb").read(2048)
+          sb = d[1024:2048]
+          rev = struct.unpack("<I", sb[76:80])[0]
+          compat, incomp, rocompat = struct.unpack("<III", sb[92:104])
+          magic = struct.unpack("<H", sb[56:58])[0]
+          print(f"magic={magic:#x} rev={rev} compat={compat:#x} incomp={incomp:#x} ro_compat={rocompat:#x}")
+          assert magic == 0xef53 and rev == 1
+          assert rocompat & ~0x3 == 0, "ro_compat has features LK cannot mount"
+          PY
+          ls -l bootfs.img
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -65,4 +93,5 @@ jobs:
             linux/arch/arm64/boot/Image.gz
             linux/arch/arm64/boot/dts/qcom/qm215-glocalme-g40.dtb
             linux/.config
+            bootfs.img
           if-no-files-found: error

@@ -1,0 +1,13 @@
+[Unit]
+Description=GlocalMe G40 USB gadget (RNDIS/ECM network)
+After=sys-kernel-config.mount local-fs.target
+Wants=sys-kernel-config.mount
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/g40-usb-gadget.sh start
+ExecStop=/usr/local/sbin/g40-usb-gadget.sh stop
+
+[Install]
+WantedBy=multi-user.target
