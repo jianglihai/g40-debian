@@ -1,0 +1,16 @@
+# Keep the gadget bound: adbd closes ep0 when the host disconnects and the
+# kernel then unbinds the UDC; this loop re-writes UDC once ffs.adb is ready.
+# It also survives an adbd restart that tears the gadget down and rebuilds it.
+[Unit]
+Description=GlocalMe G40 USB gadget rebind watcher
+After=adbd.service g40-usb-gadget.service
+Wants=adbd.service g40-usb-gadget.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/g40-usb-gadget.sh watch
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

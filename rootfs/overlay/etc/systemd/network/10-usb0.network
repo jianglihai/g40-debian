@@ -1,5 +1,13 @@
+# RNDIS netdev of the g40 gadget (config 1 = RNDIS + ADB).
+# Named rndis0 by functions/rndis.usb0/ifname (udev net_id leaves it alone:
+# addr_assign_type is NET_ADDR_SET and the netdev parent is not a USB device).
+# ConfigureWithoutCarrier=yes: the address and DHCP server must exist before
+# the host connects (carrier only appears after the host selects the config).
 [Match]
-Name=usb0
+Name=rndis0
+
+[Link]
+RequiredForOnline=no
 
 [Network]
 Address=10.42.0.1/24

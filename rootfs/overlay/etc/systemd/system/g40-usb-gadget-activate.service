@@ -1,0 +1,15 @@
+# Fallback UDC bind: if adbd.service failed before its ExecStartPost ran
+# (or was not started), wait up to 10s for ffs.adb and then either bind with
+# ADB, or drop ffs.adb and bind RNDIS-only so SSH-over-USB still works.
+# Normally a no-op: activate() returns 0 immediately if UDC is already set.
+[Unit]
+Description=GlocalMe G40 USB gadget UDC activation (fallback for adbd)
+After=adbd.service g40-usb-gadget.service
+Wants=g40-usb-gadget.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/g40-usb-gadget.sh activate
+
+[Install]
+WantedBy=multi-user.target
