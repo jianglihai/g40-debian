@@ -110,19 +110,25 @@
 	/* vendor DT: qcom,clk-freq-out = <400000> (upstream default is 100 kHz) */
 	clock-frequency = <400000>;
 
-	touchscreen@14 {
-		compatible = "goodix,gt1151";	/* Goodix GT1X family; driver resolves ID at runtime */
-		reg = <0x14>;
+	/*
+	 * FocalTech FT5x46 (chip ID at 0xA3 = 0x54) at 0x38, NOT Goodix:
+	 * an i2c scan of the running board only gets an ACK from 0x38; 0x14
+	 * never answers.  Vendor dtbo has focaltech@38 (reg 0x38, reset gpio64,
+	 * irq gpio65, 720x1280, 10 touches).  edt-ft5x06 handles it as
+	 * "focaltech,ft5426" (edt_ft5506_data, max_support_points = 10).
+	 */
+	touchscreen@38 {
+		compatible = "focaltech,ft5426";
+		reg = <0x38>;
 
 		interrupts-extended = <&tlmm 65 IRQ_TYPE_EDGE_FALLING>;
-		irq-gpios = <&tlmm 65 GPIO_ACTIVE_HIGH>;
-		reset-gpios = <&tlmm 64 GPIO_ACTIVE_HIGH>;
+		reset-gpios = <&tlmm 64 GPIO_ACTIVE_LOW>;
 
 		pinctrl-0 = <&tsp_int_rst_default>;
 		pinctrl-names = "default";
 
-		VDDIO-supply = <&pm8916_l6>;
-		AVDD28-supply = <&pm8916_l17>;
+		vcc-supply = <&pm8916_l17>;
+		iovcc-supply = <&pm8916_l6>;
 
 		touchscreen-size-x = <720>;
 		touchscreen-size-y = <1280>;
