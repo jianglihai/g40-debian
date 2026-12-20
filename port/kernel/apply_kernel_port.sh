@@ -1,0 +1,52 @@
+#!/bin/sh
+# Apply the GlocalMe G40 (QM215) port files onto a msm89x7-mainline/linux tree.
+# Usage: apply_kernel_port.sh <linux-tree> <port/kernel dir>
+set -eu
+
+TREE="$1"
+PORT="$2"
+
+cp "$PORT/qm215-glocalme-g40.dts" "$TREE/arch/arm64/boot/dts/qcom/qm215-glocalme-g40.dts"
+cp "$PORT/panel-chuangwei-ili9881c.c" "$TREE/drivers/gpu/drm/panel/msm89x7-generated/panel-chuangwei-ili9881c.c"
+
+# Register the dtb in the qcom dts Makefile (after qm215-nokia-weeknd.dtb)
+if ! grep -q "qm215-glocalme-g40.dtb" "$TREE/arch/arm64/boot/dts/qcom/Makefile"; then
+	sed -i '/qm215-nokia-weeknd\.dtb/a dtb-$(CONFIG_ARCH_QCOM)\t+= qm215-glocalme-g40.dtb' \
+		"$TREE/arch/arm64/boot/dts/qcom/Makefile"
+fi
+
+# Panel driver Kconfig entry (inserted before the final endmenu)
+PK="$TREE/drivers/gpu/drm/panel/msm89x7-generated/Kconfig"
+if ! grep -q "DRM_PANEL_CHUANGWEI_ILI9881C" "$PK"; then
+	awk '
+		{ lines[NR] = $0 }
+		END {
+			last = 0
+			for (i = NR; i >= 1; i--) {
+				if (lines[i] ~ /^endmenu/) { last = i; break }
+			}
+			for (i = 1; i <= NR; i++) {
+				if (i == last) {
+					print ""
+					print "config DRM_PANEL_CHUANGWEI_ILI9881C"
+					print "\ttristate \"GlocalMe G40 chuangwei ili9881c\""
+					print "\tdefault DRM_PANEL_MSM89X7_GENERATED"
+				}
+				print lines[i]
+			}
+		}
+	' "$PK" > "$PK.new"
+	mv "$PK.new" "$PK"
+fi
+
+# Panel driver Makefile entry
+PM="$TREE/drivers/gpu/drm/panel/msm89x7-generated/Makefile"
+if ! grep -q "panel-chuangwei-ili9881c" "$PM"; then
+	echo 'obj-$(CONFIG_DRM_PANEL_CHUANGWEI_ILI9881C) += panel-chuangwei-ili9881c.o' >> "$PM"
+fi
+
+# Merge config fragment into the defconfig used by the build
+DC="$TREE/arch/arm64/configs/msm8916_defconfig"
+cat "$PORT/g40.config" >> "$DC"
+
+echo "port applied to $TREE"

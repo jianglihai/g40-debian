@@ -1,0 +1,74 @@
+name: build-kernel
+
+on:
+  push:
+    paths:
+      - 'port/kernel/**'
+      - '.github/workflows/build-kernel.yml'
+  workflow_dispatch:
+
+env:
+  ARCH: arm64
+  UPSTREAM_REPO: msm89x7-mainline/linux
+  UPSTREAM_REF: v7.1.3-r1
+
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch upstream kernel
+        run: |
+          set -eux
+          curl -L -o linux.tar.gz "https://github.com/${UPSTREAM_REPO}/archive/refs/tags/${UPSTREAM_REF}.tar.gz"
+          mkdir -p linux
+          tar -xzf linux.tar.gz -C linux --strip-components=1
+          rm -f linux.tar.gz
+          ls linux/arch/arm64/boot/dts/qcom/qm215-nokia-weeknd.dts
+
+      - name: Apply G40 port files
+        run: |
+          set -eux
+          sh port/kernel/apply_kernel_port.sh "$PWD/linux" "$PWD/port/kernel"
+          grep -n "qm215-glocalme-g40" linux/arch/arm64/boot/dts/qcom/Makefile
+          grep -n "CHUANGWEI" linux/drivers/gpu/drm/panel/msm89x7-generated/Kconfig linux/drivers/gpu/drm/panel/msm89x7-generated/Makefile
+          tail -n 25 linux/arch/arm64/configs/msm8916_defconfig
+
+      - uses: jirutka/setup-alpine@v1
+
+      - name: Prepare build environment
+        run: |
+          set -eux
+          apk add build-base bison findutils flex gmp-dev mpc1-dev mpfr-dev openssl-dev perl python3 linux-headers gcc-aarch64-none-elf
+          nproc && grep Mem /proc/meminfo && df -hT .
+        shell: alpine.sh --root {0}
+
+      - name: Configure kernel
+        working-directory: linux
+        run: |
+          set -eux
+          cat arch/arm64/configs/msm8916_defconfig arch/arm/configs/msm8916_defconfig.part > arch/arm/configs/msm8916_defconfig
+          make -j"$(nproc)" CROSS_COMPILE=aarch64-none-elf- msm8916_defconfig
+          echo "=== key config ==="
+          grep -E "CONFIG_MSM_GCC_8917|CONFIG_PINCTRL_MSM8917|CONFIG_DRM_MSM|CONFIG_DRM_PANEL_CHUANGWEI|CONFIG_DRM_PANEL_MSM89X7|CONFIG_FRAMEBUFFER_CONSOLE|CONFIG_TOUCHSCREEN_GOODIX|CONFIG_USB_CONFIGFS|CONFIG_USB_GADGET|CONFIG_DRM_FBDEV" .config || true
+        shell: alpine.sh {0}
+
+      - name: Build kernel image and dtbs
+        working-directory: linux
+        run: |
+          set -eux
+          make -j"$(nproc)" CROSS_COMPILE=aarch64-none-elf- Image.gz
+          make -j"$(nproc)" CROSS_COMPILE=aarch64-none-elf- dtbs
+          ls -l arch/arm64/boot/Image.gz arch/arm64/boot/dts/qcom/qm215-glocalme-g40.dtb
+        shell: alpine.sh {0}
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: g40-kernel
+          path: |
+            linux/arch/arm64/boot/Image.gz
+            linux/arch/arm64/boot/dts/qcom/qm215-glocalme-g40.dtb
+            linux/.config
+          if-no-files-found: error
