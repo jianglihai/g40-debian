@@ -13,6 +13,12 @@ cp "$PORT/panel-chuangwei-ili9881c.c" "$TREE/drivers/gpu/drm/panel/msm89x7-gener
 # fragment flagged CAN_RECEIVE_CALDATA) + calibrated-data upload reply.
 cp "$PORT/wcnss_ctrl.c" "$TREE/drivers/soc/qcom/wcnss_ctrl.c"
 
+# WCNSS PIL (pronto-v3): keep IRIS regulators + XO clock + vddpx + power
+# domains enabled after wcnss_start() until wcnss_stop(), like the downstream
+# wcnss_vreg.c does (power on SUBSYS_PROXY_VOTE, off on UNVOTE), so the
+# firmware can finish cold-boot calibration. Toggle: keep_iris_on (default 1).
+cp "$PORT/qcom_wcnss.c" "$TREE/drivers/remoteproc/qcom_wcnss.c"
+
 # Register the dtb in the qcom dts Makefile (after qm215-nokia-weeknd.dtb)
 if ! grep -q "qm215-glocalme-g40.dtb" "$TREE/arch/arm64/boot/dts/qcom/Makefile"; then
 	sed -i '/qm215-nokia-weeknd\.dtb/a dtb-$(CONFIG_ARCH_QCOM)\t+= qm215-glocalme-g40.dtb' \
