@@ -256,8 +256,13 @@
 };
 
 &wcnss_iris {
-	/* TODO: confirm WCN3620 vs WCN3610 (QM215 QRD reference uses WCN3620) */
-	compatible = "qcom,wcn3620";
+	/*
+	 * The IRIS chip ID read back through PMU 0x1134 is 0x0400 (WCN3660B
+	 * table entry, XO auto-detect = 48 MHz); the downstream driver programs
+	 * XO_MODE_48.  With "qcom,wcn3620" (19.2 MHz) the firmware cold-boot
+	 * calibration hangs and the dog watchdog resets the DSP every ~62 s.
+	 */
+	compatible = "qcom,wcn3660b";
 	status = "okay";
 };
 

@@ -1,0 +1,13 @@
+[Unit]
+Description=Start the WCNSS (Pronto WiFi) remoteproc with 48 MHz XO mode
+After=g40-modem-fw.service
+Requires=g40-modem-fw.service
+Before=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/g40-wcnss-start.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
