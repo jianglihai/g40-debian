@@ -28,7 +28,7 @@ up() {
 
 	# Make sure dnsmasq is running (it may have been started before NM
 	# connected; dnsmasq follows /etc/resolv.conf through SIGHUP/rescan).
-	systemctl start dnsmasq.service 2>/dev/null || true
+	systemctl start g40-usb-dns.service 2>/dev/null || true
 	return 0
 }
 
