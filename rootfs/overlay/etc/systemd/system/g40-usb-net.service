@@ -1,0 +1,14 @@
+[Unit]
+Description=Share the G40 uplink (wlan0/wwan0) with the USB RNDIS host (NAT + DNS)
+After=network-pre.target
+Before=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/g40-usb-net.sh up
+ExecStop=/usr/local/sbin/g40-usb-net.sh down
+
+[Install]
+WantedBy=multi-user.target

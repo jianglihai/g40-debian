@@ -13,8 +13,12 @@ RequiredForOnline=no
 Address=192.168.42.1/24
 DHCPServer=yes
 ConfigureWithoutCarrier=yes
+# Share wlan0/wwan0 with the USB host: forward + NAT (see g40-usb-net.service).
+IPForward=ipv4
 
 [DHCPServer]
 PoolOffset=10
 PoolSize=50
 DefaultLeaseTimeSec=3600
+# Hand out the device itself as DNS; dnsmasq (g40-usb-net) forwards upstream.
+DNS=192.168.42.1
