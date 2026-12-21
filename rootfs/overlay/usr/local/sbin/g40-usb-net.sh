@@ -16,8 +16,9 @@ up() {
 	sysctl -w net.ipv4.ip_forward=1 >/dev/null 2>&1 || true
 
 	if command -v nft >/dev/null 2>&1; then
-		nft add table ip g40nat 2>/dev/null || true
-		nft flush chain ip g40nat postrouting 2>/dev/null || true
+		# always rebuild the table so restarts do not stack duplicate rules
+		nft delete table ip g40nat 2>/dev/null || true
+		nft add table ip g40nat || return 1
 		nft 'add chain ip g40nat postrouting { type nat hook postrouting priority srcnat; policy accept; }' || return 1
 		nft add rule ip g40nat postrouting ip saddr $RNDIS_NET oifname != "rndis0" masquerade || return 1
 		nft add rule ip g40nat postrouting counter 2>/dev/null || true

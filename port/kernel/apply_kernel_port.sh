@@ -13,6 +13,16 @@ cp "$PORT/panel-chuangwei-ili9881c.c" "$TREE/drivers/gpu/drm/panel/msm89x7-gener
 # fragment flagged CAN_RECEIVE_CALDATA) + calibrated-data upload reply.
 cp "$PORT/wcnss_ctrl.c" "$TREE/drivers/soc/qcom/wcnss_ctrl.c"
 
+# BAM-DMUX: QMAP support (net-next 2026-12-03 v1, Vishnu Santhosh)
+# - qcom_bam_dmux.c: use DMA transfer size for RX packets (len 0xffff), enable
+#   QMAP if the modem sets BAM_DMUX_OPEN_QMAP (BIT(1)) in its OPEN command.
+cp "$PORT/qcom_bam_dmux.c" "$TREE/drivers/net/wwan/qcom_bam_dmux.c"
+
+# - bam_dma.c: report residue for completed RX transfers via callback_result
+if ! grep -q "bam_update_rx_result" "$TREE/drivers/dma/qcom/bam_dma.c"; then
+	patch -p1 -d "$TREE" < "$PORT/bam_dma_qmap.patch"
+fi
+
 # WCNSS PIL (pronto-v3): keep IRIS regulators + XO clock + vddpx + power
 # domains enabled after wcnss_start() until wcnss_stop(), like the downstream
 # wcnss_vreg.c does (power on SUBSYS_PROXY_VOTE, off on UNVOTE), so the
