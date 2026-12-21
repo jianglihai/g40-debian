@@ -1,12 +1,17 @@
 #!/usr/bin/perl
 # GlocalMe G40 screen power daemon (Android-like power key):
 #   - short press of PM8941 pwrkey (/dev/input/event0, KEY_POWER) toggles screen off/on
-#   - touch (/dev/input/event3) while screen is off wakes it; the waking touch is
-#     consumed (touch device is grabbed while off, released on finger-up)
+#   - touch (/dev/input/event3) while screen is off wakes it
 #   - idle timeout (default 120s, --idle N, 0 = disable) turns screen off
-#   - screen off: sway dpms off (if sway is running) + backlight off (+ fb blank when
-#     no compositor is running, i.e. fbcon/tty mode)
+#   - screen off: sway dpms off + touch events disabled + backlight off
+#   - screen on : sway dpms on + touch events enabled + backlight restored
 #   - SIGUSR1 toggles (for testing), SIGTERM/SIGINT exits restoring screen on
+#
+# NOTE: we no longer use EVIOCGRAB on the touchscreen.  sway/libinput owns the
+# evdev device, so EVIOCGRAB always returns EBUSY, and a stuck grab made touch
+# dead after waking up.  Instead we ask sway to ignore touch input while the
+# screen is off ("swaymsg input type:touch events disabled"), which works with
+# the compositor instead of against it.
 use strict; use warnings;
 use Fcntl qw(O_RDONLY O_WRONLY O_NONBLOCK);
 use IO::Select;
@@ -61,25 +66,36 @@ sub sway_sock {
     closedir($dh);
     return undef;
 }
-sub sway_dpms {
-    my ($onoff) = @_;
+# Run swaymsg with the discovered socket; returns exit status (or -1 no sway)
+sub sway_cmd {
+    my (@args) = @_;
     my $sock = sway_sock();
-    dbg("sway_dpms($onoff): sock=" . (defined $sock ? $sock : "UNDEF"));
-    return 0 unless defined $sock;
+    return -1 unless defined $sock;
     my $pid = fork();
-    return 0 unless defined $pid;
+    return -1 unless defined $pid;
     if ($pid == 0) {
         open(STDIN,  "<", "/dev/null");
         open(STDOUT, ">", "/dev/null");
         open(STDERR, ">", "/dev/null");
         $ENV{XDG_RUNTIME_DIR} = $RUNDIR;
         $ENV{SWAYSOCK} = $sock;
-        exec("swaymsg", "output", "DSI-1", "dpms", $onoff);
+        exec("swaymsg", @args);
         exit 127;
     }
     waitpid($pid, 0);
-    dbg("sway_dpms($onoff): status=" . ($? >> 8) . " sig=" . ($? & 127));
-    return 1;
+    return $? >> 8;
+}
+sub sway_dpms {
+    my ($onoff) = @_;
+    my $r = sway_cmd("output", "DSI-1", "dpms", $onoff);
+    dbg("sway_dpms($onoff): status=$r");
+    return $r == 0;
+}
+sub touch_events {
+    my ($on) = @_;
+    my $r = sway_cmd("input", "type:touch", "events", $on ? "enabled" : "disabled");
+    dbg("touch_events($on): status=$r");
+    return $r == 0;
 }
 
 my $state = "on";
@@ -88,21 +104,9 @@ $saved_bright = 14 unless defined $saved_bright && $saved_bright =~ /^\d+$/ && $
 
 my %fh;
 my %rev;
-my $grab_until = 0;
-
-sub grab_touch {
-    my ($on) = @_;
-    my $t = $fh{$TOUCH} or return;
-    my $v = pack("i", $on ? 1 : 0);
-    my $r = ioctl($t, 0x40044590, $v);   # EVIOCGRAB
-    dbg("grab_touch($on) rc=" . (defined $r ? $r : "undef") . " err=$!");
-}
-sub grab_pwrkey {
-    my $p = $fh{$PWRKEY} or return;
-    my $v = pack("i", 1);
-    my $r = ioctl($p, 0x40044590, $v);   # EVIOCGRAB
-    dbg("grab_pwrkey rc=" . (defined $r ? $r : "undef") . " err=$!");
-}
+my $pwr_press_time;      # set while KEY_POWER is held down
+my $pwr_acted = 0;       # long-press action already fired
+my $LONG_PRESS = 5;      # seconds: hold KEY_POWER this long -> poweroff
 
 sub screen_off {
     return if $state eq "off";
@@ -111,13 +115,12 @@ sub screen_off {
     $saved_bright = $b if defined $b && $b =~ /^\d+$/ && $b > 0;
     if (sway_sock()) {
         sway_dpms("off");
+        touch_events(0);
     } else {
         wrfile($FB_BLANK, 4);
     }
     wrfile($BL_POWER, 4);
     wrfile($BL_BRIGHT, 0);
-    grab_touch(1);
-    $grab_until = 0;
     $state = "off";
 }
 sub screen_on {
@@ -125,6 +128,7 @@ sub screen_on {
     dbg("screen_on");
     if (sway_sock()) {
         sway_dpms("on");
+        touch_events(1);
     } else {
         wrfile($FB_BLANK, 0);
     }
@@ -144,7 +148,13 @@ for my $dev ($PWRKEY, $TOUCH) {
     $fh{$dev} = $fh;
     $rev{$fh} = $dev;
 }
-grab_pwrkey();
+# Keep the power key away from systemd-logind, otherwise logind's default
+# HandlePowerKey=poweroff turns a short press into a shutdown.  EVIOCGRAB on
+# event0 works (sway only grabs the keyboard/touch, not pwrkey).
+if ($fh{$PWRKEY}) {
+    my $r = ioctl($fh{$PWRKEY}, 0x40044590, 1);
+    dbg("grab_pwrkey rc=" . (defined $r ? $r : "undef") . " err=$!");
+}
 my $sel = IO::Select->new(values %fh);
 my $last_activity = time();
 
@@ -163,29 +173,40 @@ while (1) {
         my ($sec, $usec, $type, $code, $val) = unpack("q<q<S<S<i<", $buf);
         my $dev = $rev{$fh};
         if ($dev eq $PWRKEY) {
-            if ($type == 1 && $code == 116 && $val == 1) {   # EV_KEY KEY_POWER press
-                dbg("KEY_POWER press state=$state");
-                toggle();
-                $last_activity = time();
+            if ($type == 1 && $code == 116 && $val == 1) {   # EV_KEY KEY_POWER down
+                $pwr_press_time = time();
+                $pwr_acted = 0;
+                dbg("KEY_POWER down state=$state");
+            } elsif ($type == 1 && $code == 116 && $val == 0) { # KEY_POWER up
+                my $held = defined $pwr_press_time ? time() - $pwr_press_time : 0;
+                $pwr_press_time = undef;
+                if ($pwr_acted) {
+                    dbg("KEY_POWER up after long-press ($held s), ignored");
+                } else {
+                    dbg("KEY_POWER up held=${held}s -> toggle");
+                    toggle();
+                    $last_activity = time();
+                }
             }
         } elsif ($dev eq $TOUCH) {
             if ($state eq "off") {
-                # first touch wakes the screen and is consumed (still grabbed)
+                # first touch wakes the screen (touch events are still disabled
+                # in sway, so this wake-up gesture does not click anything)
                 if ($type == 3 && ($code == 0x35 || $code == 0x36 || $code == 0x30 || $code == 0x39)) {
                     screen_on();
-                    $grab_until = time() + 2;
                     $last_activity = time();
                 }
             } else {
                 $last_activity = time();
-                if ($grab_until && $type == 1 && $code == 330 && $val == 0) {
-                    grab_touch(0);
-                    $grab_until = 0;
-                }
             }
         }
     }
-    if ($grab_until && time() >= $grab_until) { grab_touch(0); $grab_until = 0; }
+    # long-press: holding KEY_POWER >= $LONG_PRESS seconds -> poweroff
+    if (defined $pwr_press_time && !$pwr_acted && (time() - $pwr_press_time) >= $LONG_PRESS) {
+        $pwr_acted = 1;
+        dbg("KEY_POWER long-press " . (time() - $pwr_press_time) . "s -> poweroff");
+        system("poweroff");
+    }
     if ($idle_timeout > 0 && $state eq "on" && (time() - $last_activity) >= $idle_timeout) {
         screen_off();
     }

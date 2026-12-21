@@ -1,0 +1,21 @@
+[Unit]
+Description=QMI UIM provisioning-session auto activation (modem SIM ready)
+After=ModemManager.service qrtr-ns.service g40-modem.service g40-modem-fw.service
+Wants=g40-modem.service
+
+[Service]
+Type=simple
+# At boot the modem UIM often stops at "detected"; wait for qrtr/QMI to come
+# up, then activate the primary GW provisioning session once.
+ExecStartPre=-/bin/sh -c 'for i in $(seq 1 45); do /usr/local/sbin/qmi_auto_activate.sh --once >/dev/null 2>&1 && break; sleep 2; done; true'
+ExecStart=/usr/local/sbin/qmi_auto_activate.sh
+Restart=always
+RestartSec=3
+User=root
+Group=root
+
+MemoryMax=50M
+CPUQuota=50%
+
+[Install]
+WantedBy=multi-user.target

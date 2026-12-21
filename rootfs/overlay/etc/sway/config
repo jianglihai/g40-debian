@@ -1,15 +1,21 @@
 # GlocalMe G40 720x1280 kiosk-ish sway (portrait)
-output DSI-1 mode 720x1280 position 0 0
+# force scale 1: 720x1280 logical pixels == physical, otherwise sway picks 2x
+# and every font/terminal looks huge and wraps badly
+output DSI-1 mode 720x1280 position 0 0 scale 1
 output * bg #000000 solid_color
 default_border none
 default_floating_border none
 gaps inner 0
 gaps outer 0
-font pango:DejaVu Sans Mono 10
+font pango:DejaVu Sans Mono 9
 xwayland disable
 
 # terminal with system info, then interactive shell
-exec foot --font='DejaVu Sans Mono:size=11' -e sh -c 'fastfetch; exec bash'
+# size 16 at scale 1 is large and readable (55 cols x 33 rows).
+# g40-fetch shows the big ASCII Debian logo side by side with compact info;
+# it strips the kernel release suffix (-msm8916-g50f9719b10ce-dirty) and
+# shortens long values so everything fits in 55 cols (17 lines, no wrapping)
+exec foot --font='DejaVu Sans Mono:size=18' -e sh -c 'g40-fetch; exec bash'
 
-# on-screen keyboard (wvkbd): portrait height 250 px
-exec_always wvkbd-mobintl -H 250 --fn 'DejaVu Sans 16'
+# on-screen keyboard (wvkbd): about 1/3 of the 1280px screen (420px), bigger keys
+exec_always wvkbd-mobintl -H 420 -L 200 --fn 'DejaVu Sans 16'

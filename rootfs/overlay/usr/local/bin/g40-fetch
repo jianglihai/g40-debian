@@ -1,0 +1,18 @@
+#!/bin/sh
+# G40 720x1280, foot size 18 -> 51 cols x 29 rows.
+# The big built-in Debian logo is 27 cols = 53% of the 51-col screen, which
+# starves the info column and forces wrapping. Use a 17-col (1/3 of screen
+# width) Debian swirl logo file instead, and compact the long values so that
+# every line fits next to it (17 + 2 + 2 padding = 21, 30 cols for info).
+REL=$(uname -r)
+SHORT=${REL%%-*}
+exec fastfetch --logo-type file --logo /usr/local/share/g40/logo17.txt \
+  --logo-padding-left 2 --logo-padding-right 2 \
+  --structure 'title:separator:os:host:kernel:uptime:packages:shell:display:terminal:cpu:memory:swap:disk:locale:break:colors' \
+  --kernel-format "Linux $SHORT" \
+  --os-format '{2} {8}' \
+  --display-key 'Display' --display-format '{1}x{2}@{3}Hz' \
+  --memory-format '{1}/{2} ({3})' \
+  --disk-key 'Disk' --disk-format '{1}/{2} ({3})' \
+  --size-ndigits 0 \
+  "$@"

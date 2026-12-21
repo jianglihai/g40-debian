@@ -72,7 +72,8 @@ jobs:
           sudo chroot rootfs apt-get update
           sudo chroot rootfs env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             fastfetch foot sway swaybg wvkbd seatd fonts-dejavu-core \
-            libqmi-utils usbutils grim rmtfs tqftpserv qrtr-tools
+            libqmi-utils usbutils grim rmtfs tqftpserv qrtr-tools \
+            network-manager wpasupplicant iw modemmanager dnsmasq-base
           # keep the image small: drop apt caches
           sudo chroot rootfs apt-get clean
           sudo rm -f rootfs/usr/sbin/policy-rc.d
@@ -83,7 +84,7 @@ jobs:
         run: |
           set -eux
           sudo cp -a rootfs/overlay/. rootfs/
-          sudo chmod +x rootfs/usr/local/sbin/g40-usb-gadget.sh rootfs/usr/local/sbin/g40-screen.pl rootfs/usr/local/sbin/g40-modem-fw.sh rootfs/usr/local/sbin/g40-modem-start.sh
+          sudo chmod +x rootfs/usr/local/sbin/g40-usb-gadget.sh rootfs/usr/local/sbin/g40-screen.pl rootfs/usr/local/sbin/g40-modem-fw.sh rootfs/usr/local/sbin/g40-modem-start.sh rootfs/usr/local/sbin/qmi_auto_activate.sh
           echo 'root:jianglihai' | sudo chroot rootfs chpasswd
           # serial + ssh console; root login on ttyMSM0
           sudo mkdir -p rootfs/etc/systemd/system/serial-getty@ttyMSM0.service.d
@@ -93,7 +94,7 @@ jobs:
           ExecStart=-/sbin/agetty --autologin root --keep-baud 115200,57600,38400,9600 %I $TERM
           EOF
           sudo chroot rootfs systemctl enable ssh.service g40-usb-gadget.service g40-usb-gadget-activate.service g40-usb-gadget-watch.service systemd-networkd.service adbd.service
-          sudo chroot rootfs systemctl enable seatd.service g40-sway.service g40-screen.service g40-resize2fs.service g40-modem-fw.service g40-modem.service rmtfs.service tqftpserv.service qrtr-ns.service
+          sudo chroot rootfs systemctl enable seatd.service g40-sway.service g40-screen.service g40-resize2fs.service g40-modem-fw.service g40-modem.service rmtfs.service tqftpserv.service qrtr-ns.service ModemManager.service NetworkManager.service qmi-auto-activate.service
           # adbd.service has Wants=/After=network-online.target; wait-online would
           # block 120s because the USB link is not online until the host connects.
           sudo chroot rootfs systemctl disable systemd-networkd-wait-online.service || true
