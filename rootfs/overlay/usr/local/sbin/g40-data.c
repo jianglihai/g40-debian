@@ -293,7 +293,14 @@ int main(int argc, char **argv) {
         qmi_client_dpm_open_port(dpm, in, 10, NULL, cb, &c2);
         int guard = 0; while (!got && guard++ < 100) g_main_context_iteration(NULL, TRUE);
         if (outp) { GError *rerr = NULL; qmi_message_dpm_open_port_output_get_result(outp, &rerr);
-            if (rerr) print_err("dpm_open_port result", rerr); else printf("[g40-data] DPM open port OK\n");
+            if (rerr) print_err("dpm_open_port result", rerr);
+            else {
+                printf("[g40-data] DPM open port OK\n");
+                /* The modem firmware asserts (a2_dl_per.c:10383, max sio port open
+                 * duration ~10s) if we do not answer its channel OPEN quickly.
+                 * Bringing wwan0 up sends our OPEN (with QMAP signal) right away. */
+                system("ip link set wwan0 up 2>/dev/null");
+            }
             qmi_message_dpm_open_port_output_unref(outp); }
         else print_err("dpm_open_port", err);
         qmi_message_dpm_open_port_input_unref(in);
