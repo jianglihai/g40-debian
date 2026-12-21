@@ -10,16 +10,16 @@
 set -u
 
 RNDIS_NET=192.168.42.0/24
-TABLE=ip g40nat
+
 
 up() {
 	sysctl -w net.ipv4.ip_forward=1 >/dev/null 2>&1 || true
 
 	if command -v nft >/dev/null 2>&1; then
-		nft add table $TABLE 2>/dev/null || true
-		nft delete chain $TABLE postrouting 2>/dev/null || true
-		nft 'add chain ip g40nat postrouting { type nat hook postrouting priority srcnat; policy accept; }' 2>/dev/null || true
-		nft add rule ip g40nat postrouting ip saddr $RNDIS_NET oifname != "rndis0" masquerade 2>/dev/null || true
+		nft add table ip g40nat 2>/dev/null || true
+		nft flush chain ip g40nat postrouting 2>/dev/null || true
+		nft 'add chain ip g40nat postrouting { type nat hook postrouting priority srcnat; policy accept; }' || return 1
+		nft add rule ip g40nat postrouting ip saddr $RNDIS_NET oifname != "rndis0" masquerade || return 1
 		nft add rule ip g40nat postrouting counter 2>/dev/null || true
 	else
 		echo "g40-usb-net: nft not found" >&2
@@ -33,7 +33,7 @@ up() {
 }
 
 down() {
-	command -v nft >/dev/null 2>&1 && nft delete table $TABLE 2>/dev/null || true
+	command -v nft >/dev/null 2>&1 && nft delete table ip g40nat 2>/dev/null || true
 	return 0
 }
 
