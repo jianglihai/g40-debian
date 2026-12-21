@@ -55,7 +55,16 @@ def main():
         data += b"\x00" * (BLK - len(data) % BLK)
 
     # Build run list of (kind, start_block, nblocks) for the image content.
-    # Runs of zero blocks -> DONT_CARE; non-zero -> RAW (merge adjacent).
+    #
+    # IMPORTANT: zero blocks MUST be written back as CHUNK_TYPE_FILL(0), NOT
+    # CHUNK_TYPE_DONT_CARE.  lk2nd's fastboot sparse handler only advances
+    # total_blocks for DONT_CARE and does not touch the eMMC.  When the image
+    # shrinks (resize2fs -M) or a block group's bitmap becomes all-zero, the
+    # stale bytes from the previously flashed rootfs (old directory blocks,
+    # old bitmaps, old journal) remain in place; the kernel then reads a block
+    # bitmap that disagrees with its group descriptor, aborts the journal and
+    # remounts the root filesystem read-only.  FILL(0) actually erases the
+    # region so the new, sparse filesystem is consistent on disk.
     runs = []
     i = 0
     while i < data_blocks:
@@ -64,7 +73,7 @@ def main():
             j = i + 1
             while j < data_blocks and data[j * BLK:(j + 1) * BLK] == b"\x00" * BLK:
                 j += 1
-            runs.append((CHUNK_DONT_CARE, i, j - i))
+            runs.append((CHUNK_FILL, i, j - i))
             i = j
         else:
             j = i + 1
@@ -97,6 +106,8 @@ def main():
                 chunks.append((CHUNK_DONT_CARE, start - pos, None))
             if kind == CHUNK_RAW:
                 chunks.append((CHUNK_RAW, n, data[start * BLK:(start + n) * BLK]))
+            elif kind == CHUNK_FILL:
+                chunks.append((CHUNK_FILL, n, None))
             else:
                 chunks.append((CHUNK_DONT_CARE, n, None))
             pos = start + n
@@ -109,6 +120,9 @@ def main():
             if kind == CHUNK_RAW:
                 out += chunk_header(CHUNK_RAW, n, 12 + len(payload))
                 out += payload
+            elif kind == CHUNK_FILL:
+                out += chunk_header(CHUNK_FILL, n, 12 + 4)
+                out += struct.pack("<I", 0)
             else:
                 out += chunk_header(CHUNK_DONT_CARE, n, 12)
         path = "%s.part%d.img" % (out_prefix, pno)
