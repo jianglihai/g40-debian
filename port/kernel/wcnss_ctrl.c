@@ -49,6 +49,31 @@
 #define WCNSS_RESP_FAIL		0
 #define WCNSS_MAX_CAL_SIZE	(64 * 1024)
 
+/* VBATT / VPH levels used by the downstream driver */
+#define WCNSS_VBATT_THRESHOLD	3500000
+#define WCNSS_VBATT_HIGH	3700000
+#define WCNSS_VBATT_LOW		3300000
+
+/*
+ * Bring-up knobs (all can be changed at runtime through sysfs, then the
+ * WCNSS remoteproc restarted):
+ *  send_vbatt: 0 = do not send WCNSS_VBAT_LEVEL_IND after the NV download
+ *              1 = report HIGH battery (3700 mV, threshold 3500 mV)
+ *              2 = report LOW battery  (3300 mV, threshold 3500 mV)
+ *  send_pm_config: 1 = send WCNSS_PM_CONFIG_REQ with pm_cfg[]
+ *  early_populate: 1 = create the wcn36xx platform device right after the
+ *                   NV download instead of waiting for CBC_COMPLETE_IND
+ */
+static int send_vbatt = 1;
+module_param(send_vbatt, int, 0644);
+static int send_pm_config;
+module_param(send_pm_config, int, 0644);
+static int pm_cfg[8] = { 11, 21, 1200, 1, 1 };
+static int pm_cfg_num = 5;
+module_param_array(pm_cfg, int, &pm_cfg_num, 0644);
+static int early_populate;
+module_param(early_populate, int, 0644);
+
 /**
  * struct wcnss_ctrl - driver context
  * @dev:	device handle
@@ -165,6 +190,56 @@ struct wcnss_cal_data_resp {
 	struct wcnss_msg_hdr hdr;
 	u8 status;
 } __packed;
+
+struct wcnss_vbatt_msg {
+	struct wcnss_msg_hdr hdr;
+	u32 curr_volt;
+	u32 threshold;
+} __packed;
+
+static int wcnss_send_vbatt(struct wcnss_ctrl *wcnss, u32 curr_volt,
+			    u32 threshold)
+{
+	struct wcnss_vbatt_msg msg = {
+		.hdr = {
+			.type = WCNSS_VBAT_LEVEL_IND,
+			.len = sizeof(msg),
+		},
+		.curr_volt = curr_volt,
+		.threshold = threshold,
+	};
+	int ret;
+
+	ret = rpmsg_send(wcnss->channel, &msg, sizeof(msg));
+	if (ret < 0)
+		dev_err(wcnss->dev, "failed to send vbat indication: %d\n", ret);
+	else
+		dev_info(wcnss->dev, "sent vbat ind: curr %u threshold %u\n",
+			 curr_volt, threshold);
+	return ret;
+}
+
+static int wcnss_send_pm_config(struct wcnss_ctrl *wcnss)
+{
+	u8 buf[sizeof(struct wcnss_msg_hdr) + sizeof(pm_cfg)];
+	struct wcnss_msg_hdr *hdr = (struct wcnss_msg_hdr *)buf;
+	int i, n, ret;
+
+	n = clamp(pm_cfg_num, 0, (int)ARRAY_SIZE(pm_cfg));
+	hdr->type = WCNSS_PM_CONFIG_REQ;
+	hdr->len = sizeof(*hdr) + n * sizeof(u32);
+	for (i = 0; i < n; i++) {
+		u32 v = pm_cfg[i];
+
+		memcpy(buf + sizeof(*hdr) + i * sizeof(u32), &v, sizeof(v));
+	}
+
+	dev_info(wcnss->dev, "sent pm config, size %u\n", hdr->len);
+	ret = rpmsg_send(wcnss->channel, buf, hdr->len);
+	if (ret < 0)
+		dev_err(wcnss->dev, "failed to send pm config: %d\n", ret);
+	return ret;
+}
 
 static void wcnss_send_cal_rsp(struct wcnss_ctrl *wcnss, u8 status)
 {
@@ -514,6 +589,7 @@ static void wcnss_async_probe(struct work_struct *work)
 {
 	struct wcnss_ctrl *wcnss = container_of(work, struct wcnss_ctrl, probe_work);
 	bool expect_cbc = false;
+	bool populated = false;
 	int ret;
 
 	ret = wcnss_request_version(wcnss);
@@ -526,12 +602,23 @@ static void wcnss_async_probe(struct work_struct *work)
 
 	/* Wait for pending cold boot completion if indicated by the nv downloader */
 	if (expect_cbc) {
+		if (send_vbatt)
+			wcnss_send_vbatt(wcnss, send_vbatt == 2 ? WCNSS_VBATT_LOW :
+					 WCNSS_VBATT_HIGH, WCNSS_VBATT_THRESHOLD);
+		if (send_pm_config)
+			wcnss_send_pm_config(wcnss);
+		if (early_populate) {
+			of_platform_populate(wcnss->dev->of_node, NULL, NULL,
+					     wcnss->dev);
+			populated = true;
+		}
 		ret = wait_for_completion_timeout(&wcnss->cbc, WCNSS_CBC_TIMEOUT);
 		if (!ret)
 			dev_err(wcnss->dev, "expected cold boot completion\n");
 	}
 
-	of_platform_populate(wcnss->dev->of_node, NULL, NULL, wcnss->dev);
+	if (!populated)
+		of_platform_populate(wcnss->dev->of_node, NULL, NULL, wcnss->dev);
 }
 
 static int wcnss_ctrl_probe(struct rpmsg_device *rpdev)
