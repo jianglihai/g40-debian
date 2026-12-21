@@ -64,6 +64,15 @@
 static int keep_iris_on = 1;
 module_param(keep_iris_on, int, 0644);
 
+/*
+ * G40 port experiment: the IRIS chip ID read back through PMU 0x1134 is
+ * 0x0400 (WCN3660B table entry) and the downstream autodetect would select
+ * the 48 MHz XO mode, while the mainline DTS says qcom,wcn3620 (19.2 MHz).
+ * Set force_xo48=1 to override use_48mhz_xo and program XO_MODE_48.
+ */
+static int force_xo48;
+module_param(force_xo48, int, 0644);
+
 struct wcnss_data {
 	size_t pmu_offset;
 	size_t spare_offset;
@@ -191,6 +200,11 @@ static void wcnss_indicate_nv_download(struct qcom_wcnss *wcnss)
 static void wcnss_configure_iris(struct qcom_wcnss *wcnss)
 {
 	u32 val;
+	bool xo48 = wcnss->use_48mhz_xo || force_xo48;
+
+	if (xo48 != wcnss->use_48mhz_xo)
+		dev_info(wcnss->dev, "force_xo48=%d overrides use_48mhz_xo=%d\n",
+			 force_xo48, wcnss->use_48mhz_xo);
 
 	/* Clear PMU cfg register */
 	writel(0, wcnss->pmu_cfg);
@@ -200,7 +214,7 @@ static void wcnss_configure_iris(struct qcom_wcnss *wcnss)
 
 	/* Clear XO_MODE */
 	val &= ~WCNSS_PMU_XO_MODE_MASK;
-	if (wcnss->use_48mhz_xo)
+	if (xo48)
 		val |= WCNSS_PMU_XO_MODE_48 << 1;
 	else
 		val |= WCNSS_PMU_XO_MODE_19p2 << 1;
