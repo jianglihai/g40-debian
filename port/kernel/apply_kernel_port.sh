@@ -9,6 +9,10 @@ PORT="$2"
 cp "$PORT/qm215-glocalme-g40.dts" "$TREE/arch/arm64/boot/dts/qcom/qm215-glocalme-g40.dts"
 cp "$PORT/panel-chuangwei-ili9881c.c" "$TREE/drivers/gpu/drm/panel/msm89x7-generated/panel-chuangwei-ili9881c.c"
 
+# WCNSS_CTRL: downstream-compatible NV download (skip 4-byte header, last
+# fragment flagged CAN_RECEIVE_CALDATA) + calibrated-data upload reply.
+cp "$PORT/wcnss_ctrl.c" "$TREE/drivers/soc/qcom/wcnss_ctrl.c"
+
 # Register the dtb in the qcom dts Makefile (after qm215-nokia-weeknd.dtb)
 if ! grep -q "qm215-glocalme-g40.dtb" "$TREE/arch/arm64/boot/dts/qcom/Makefile"; then
 	sed -i '/qm215-nokia-weeknd\.dtb/a dtb-$(CONFIG_ARCH_QCOM)\t+= qm215-glocalme-g40.dtb' \
