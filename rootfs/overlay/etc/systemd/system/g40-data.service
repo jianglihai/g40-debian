@@ -1,0 +1,22 @@
+[Unit]
+Description=G40 modem data service (QMAP/rmnet0 dialer)
+After=qrtr-ns.service g40-modem.service g40-modem-fw.service qmi-auto-activate.service
+Wants=g40-modem.service
+# ModemManager/simadmin may run alongside (tested: they do not stop the call),
+# but the QMI/WDS data path is owned by this unit (g40-data --daemon).
+# avoid hot-looping when modem/SIM is not ready yet
+StartLimitIntervalSec=300
+StartLimitBurst=20
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/g40-data.sh
+Restart=always
+RestartSec=5
+User=root
+Group=root
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
