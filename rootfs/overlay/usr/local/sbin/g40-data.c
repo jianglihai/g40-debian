@@ -22,7 +22,7 @@ static void setup_rmnet0(void) {
              "ip link set wwan0 up && ip link set rmnet0 up && "
              "ip addr flush dev rmnet0 && "
              "ip addr add %u.%u.%u.%u/%u dev rmnet0 && "
-             "ip route replace default dev rmnet0 metric 50",
+             "ip route replace default dev rmnet0 metric 700",
              (g_ip>>24)&0xff,(g_ip>>16)&0xff,(g_ip>>8)&0xff,g_ip&0xff,
              __builtin_popcount(g_mask));
     if (system(cmd) != 0) {
