@@ -84,7 +84,7 @@ jobs:
         run: |
           set -eux
           sudo cp -a rootfs/overlay/. rootfs/
-          sudo chmod +x rootfs/usr/local/sbin/g40-usb-gadget.sh rootfs/usr/local/sbin/g40-screen.pl rootfs/usr/local/sbin/g40-modem-fw.sh rootfs/usr/local/sbin/g40-modem-start.sh rootfs/usr/local/sbin/qmi_auto_activate.sh rootfs/usr/local/sbin/g40-wcnss-start.sh rootfs/usr/local/sbin/g40-usb-net.sh rootfs/usr/local/sbin/g40-data.sh rootfs/usr/local/sbin/g40-data
+          sudo chmod +x rootfs/usr/local/bin/g40-fetch rootfs/usr/local/sbin/g40-usb-gadget.sh rootfs/usr/local/sbin/g40-screen.pl rootfs/usr/local/sbin/g40-modem-fw.sh rootfs/usr/local/sbin/g40-modem-start.sh rootfs/usr/local/sbin/qmi_auto_activate.sh rootfs/usr/local/sbin/g40-wcnss-start.sh rootfs/usr/local/sbin/g40-usb-net.sh rootfs/usr/local/sbin/g40-data.sh rootfs/usr/local/sbin/g40-data
           echo 'root:jianglihai' | sudo chroot rootfs chpasswd
           # serial + ssh console; root login on ttyMSM0
           sudo mkdir -p rootfs/etc/systemd/system/serial-getty@ttyMSM0.service.d
